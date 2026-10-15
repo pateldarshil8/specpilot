@@ -1,0 +1,33 @@
+.DS_Store
+
+# Python
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secrets and local state
+.env.*
+!.env.example
+
+# SpecPilot runtime data (databases, screenshots, reports)
+agent/data/
+agent/runs/
+*.db
+*.sqlite3
+
+# Editor
+.idea/
+.vscode/
