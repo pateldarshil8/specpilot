@@ -1,4 +1,4 @@
-"""Claude implementation of :class:`LLMClient` using forced tool use for structured output."""
+"""Anthropic implementation of :class:`LLMClient` using forced tool use for structured output."""
 
 from __future__ import annotations
 
