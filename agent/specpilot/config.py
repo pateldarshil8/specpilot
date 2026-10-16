@@ -35,6 +35,31 @@ class Settings(BaseSettings):
         }.get(stage)
         return override or self.llm_model
 
+    # --- Browser ---
+    headless: bool = True
+    viewport_width: int = 1280
+    viewport_height: int = 800
+    browser_executable_path: str | None = None  # use a system Chrome/Chromium instead
+    browser_args: str = ""  # comma-separated extra Chromium flags, e.g. "--no-sandbox"
+    action_timeout_ms: int = 8000
+    navigation_timeout_ms: int = 20000
+    allowed_hosts: str = ""  # comma-separated extra hostnames the agent may navigate to
+    max_elements: int = 120  # interactive elements shown to the model per page
+
+    # --- Agent ---
+    max_steps_per_criterion: int = 25
+    criterion_timeout_s: int = 240
+    use_vision: bool = True  # send a screenshot with every decision
+    data_dir: str = "data"  # where runs, screenshots and reports are written
+
+    @property
+    def browser_arg_list(self) -> list[str]:
+        return [a.strip() for a in self.browser_args.split(",") if a.strip()]
+
+    @property
+    def allowed_host_list(self) -> list[str]:
+        return [h.strip().lower() for h in self.allowed_hosts.split(",") if h.strip()]
+
 
 @lru_cache
 def get_settings() -> Settings:

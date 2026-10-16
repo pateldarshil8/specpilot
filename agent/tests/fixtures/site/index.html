@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture Shop</title></head>
+<body>
+  <h1>Fixture Shop</h1>
+  <nav><a href="/about.html">About</a> <a href="http://outside.invalid/x">External</a></nav>
+  <form id="f" onsubmit="return false">
+    <label for="qty">Quantity</label>
+    <input id="qty" name="qty" type="number" min="1">
+    <label for="color">Color</label>
+    <select id="color"><option>Red</option><option>Blue</option></select>
+    <button id="add" type="button">Add to cart</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <button id="boom" type="button">Trigger error</button>
+  <button id="alert" type="button">Show alert</button>
+  <button id="missing" type="button">Load data</button>
+  <button id="hidden-btn" style="display:none">Hidden</button>
+  <script>
+    document.getElementById('add').addEventListener('click', () => {
+      const q = Number(document.getElementById('qty').value);
+      document.getElementById('msg').textContent =
+        q >= 1 ? 'Added ' + q + ' ' + document.getElementById('color').value : 'Quantity must be at least 1';
+    });
+    document.getElementById('boom').addEventListener('click', () => { console.error('boom happened'); });
+    document.getElementById('alert').addEventListener('click', () => { alert('Hello from alert'); });
+    document.getElementById('missing').addEventListener('click', () => { fetch('/api/missing'); });
+  </script>
+</body>
+</html>

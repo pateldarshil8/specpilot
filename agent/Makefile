@@ -16,3 +16,8 @@ typecheck:
 	mypy specpilot
 
 check: lint typecheck test
+
+.PHONY: browsers
+
+browsers:
+	playwright install chromium
