@@ -207,6 +207,7 @@ class StepRecord(BaseModel):
     thought: str = ""
     action: Action
     result: ActionResult
+    target: str = ""  # human-readable element acted on, e.g. 'button "Add to cart"'
     url: str = ""
     title: str = ""
     screenshot: str | None = None
@@ -254,3 +255,144 @@ class ExecutionResult(BaseModel):
     blocked_navigations: list[str] = Field(default_factory=list)
     duration_s: float = 0.0
     started_at: datetime = Field(default_factory=utcnow)
+
+
+# ---------------------------------------------------------------------------
+# Planning, verification and the audit report
+# ---------------------------------------------------------------------------
+
+
+class ScenarioKind(StrEnum):
+    NORMAL = "normal"
+    NEGATIVE = "negative"
+    EDGE = "edge"
+
+
+class Scenario(BaseModel):
+    kind: ScenarioKind = ScenarioKind.NORMAL
+    goal: str = Field(description="Self-contained instruction for the browser agent.")
+    rationale: str = Field(default="", description="Why this scenario is worth running.")
+
+
+class CriterionPlan(BaseModel):
+    criterion_id: str
+    scenarios: list[Scenario] = Field(default_factory=list)
+
+
+class AuditPlan(BaseModel):
+
+    plans: list[CriterionPlan] = Field(default_factory=list)
+
+    def for_criterion(self, criterion_id: str) -> list[Scenario]:
+        for plan in self.plans:
+            if plan.criterion_id == criterion_id:
+                return plan.scenarios
+        return []
+
+
+class Verdict(StrEnum):
+    PASSED = "passed"
+    FAILED = "failed"
+    UNVERIFIED = "unverified"
+
+
+class Severity(StrEnum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+
+
+class ScenarioOutcome(BaseModel):
+    """What happened when one scenario was executed (full step logs live on disk)."""
+
+    kind: ScenarioKind
+    goal: str
+    finished_reason: FinishReason
+    completed: bool | None = None
+    summary: str = ""
+    error: str | None = None
+    steps: int = 0
+    final_url: str = ""
+    screenshots: list[str] = Field(default_factory=list)  # relative to the run directory
+    repro_steps: list[str] = Field(default_factory=list)
+    replay_of: str | None = None  # set on the confirmation re-run
+
+
+class CriterionVerdict(BaseModel):
+    criterion_id: str
+    requirement_id: str
+    statement: str
+    expected: str
+    priority: Priority = Priority.MEDIUM
+    source_excerpt: str = ""
+    excerpt_verified: bool = True
+    verdict: Verdict
+    confidence: float = 0.0  # 0..1, the verifier's own confidence
+    observed: str = ""  # what the application actually did
+    reasoning: str = ""
+    observed_quote: str = ""  # exact text from the evidence that supports the verdict
+    quote_grounded: bool = False  # True if the quote was found in the recorded evidence
+    severity: Severity | None = None  # for failed verdicts
+    defect_title: str = ""
+    repro_steps: list[str] = Field(default_factory=list)
+    evidence_screenshots: list[str] = Field(default_factory=list)
+    console_errors: list[str] = Field(default_factory=list)
+    failed_requests: list[str] = Field(default_factory=list)
+    scenarios: list[ScenarioOutcome] = Field(default_factory=list)
+    confirmed: bool | None = None  # failed verdicts: reproduced in a fresh browser context?
+    unverified_reason: str = ""  # why it could not be checked (never guessed)
+    limitation: str = ""  # what could not be observed through the UI
+    notes: list[str] = Field(default_factory=list)  # downgrades and guard-rail explanations
+
+
+class CostRow(BaseModel):
+    stage: str
+    model: str
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
+    usd: float | None = None  # None when the model has no known price
+
+
+class CostSummary(BaseModel):
+    rows: list[CostRow] = Field(default_factory=list)
+    total_usd: float | None = None
+    total_calls: int = 0
+    total_input_tokens: int = 0
+    total_output_tokens: int = 0
+    unpriced_models: list[str] = Field(default_factory=list)
+    per_criterion_usd: float | None = None
+
+
+class RunReport(BaseModel):
+    run_id: str
+    target_url: str
+    spec_title: str
+    started_at: datetime
+    finished_at: datetime | None = None
+    out_of_scope: list[str] = Field(default_factory=list)
+    verdicts: list[CriterionVerdict] = Field(default_factory=list)
+    cost: CostSummary = Field(default_factory=CostSummary)
+    notes: list[str] = Field(default_factory=list)
+
+    def count(self, verdict: Verdict) -> int:
+        return sum(1 for v in self.verdicts if v.verdict is verdict)
+
+    @property
+    def pass_rate(self) -> float | None:
+        """Share of *decided* criteria that passed, weighted by priority."""
+        decided = [v for v in self.verdicts if v.verdict is not Verdict.UNVERIFIED]
+        total = sum(v.priority.weight for v in decided)
+        if not total:
+            return None
+        return sum(v.priority.weight for v in decided if v.verdict is Verdict.PASSED) / total
+
+    @property
+    def coverage(self) -> float | None:
+        """Share of criteria that could be decided at all (passed or failed)."""
+        if not self.verdicts:
+            return None
+        return 1 - self.count(Verdict.UNVERIFIED) / len(self.verdicts)

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA audit report: {{ report.spec_title }}</title>
+<style>
+  :root { --bg:#f7f8fa; --card:#fff; --ink:#1b1f24; --muted:#5b6672; --line:#e2e6ea;
+          --pass:#1a7f37; --fail:#cf222e; --unv:#9a6700; --accent:#0b57d0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1318; --card:#171c22; --ink:#e6e9ed; --muted:#9aa5b1; --line:#2a313a;
+            --pass:#3fb950; --fail:#ff6b6b; --unv:#e3b341; --accent:#6ea8fe; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; } h2 { margin-top:40px; font-size:19px; }
+  .meta { color:var(--muted); margin-bottom:20px; word-break:break-all; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card b { display:block; font-size:26px; } .card span { color:var(--muted); font-size:13px; }
+  .pass b { color:var(--pass); } .fail b { color:var(--fail); } .unv b { color:var(--unv); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .tag { font-weight:600; font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid currentColor; white-space:nowrap; }
+  .tag.passed { color:var(--pass); } .tag.failed { color:var(--fail); } .tag.unverified { color:var(--unv); }
+  .defect { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--fail);
+            border-radius:8px; padding:14px 16px; margin:14px 0; }
+  .defect h3 { margin:0 0 6px; font-size:16px; }
+  .defect dl { margin:8px 0; } .defect dt { font-weight:600; margin-top:8px; } .defect dd { margin:2px 0 0; }
+  blockquote { margin:4px 0; padding:2px 10px; border-left:3px solid var(--line); color:var(--muted); }
+  img { max-width:100%; border:1px solid var(--line); border-radius:6px; margin:6px 0; }
+  code { font-family:ui-monospace, monospace; font-size:13px; }
+  .note { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 14px; color:var(--muted); }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>QA audit report: {{ report.spec_title }}</h1>
+  <div class="meta">Target: {{ report.target_url }} &middot; Run {{ report.run_id }} &middot;
+    {{ report.started_at.strftime('%Y-%m-%d %H:%M') }} UTC</div>
+
+  <div class="cards">
+    <div class="card pass"><b>{{ report.count(Verdict.PASSED) }}</b><span>passed</span></div>
+    <div class="card fail"><b>{{ report.count(Verdict.FAILED) }}</b><span>failed</span></div>
+    <div class="card unv"><b>{{ report.count(Verdict.UNVERIFIED) }}</b><span>unverified</span></div>
+    <div class="card"><b>{{ report.pass_rate | pct }}</b><span>pass rate (decided, weighted)</span></div>
+    <div class="card"><b>{{ report.coverage | pct }}</b><span>coverage (decided / all)</span></div>
+    <div class="card"><b>{{ report.cost.total_usd | usd }}</b><span>estimated cost</span></div>
+  </div>
+  {% for note in report.notes %}<p class="note">{{ note }}</p>{% endfor %}
+
+  <h2>Requirement-level results</h2>
+  <table>
+    <tr><th>Criterion</th><th>Priority</th><th>Result</th><th>Summary</th></tr>
+    {% for v in report.verdicts %}
+    <tr>
+      <td><code>{{ v.criterion_id }}</code> {{ v.statement }}</td>
+      <td>{{ v.priority.value }}</td>
+      <td><span class="tag {{ v.verdict.value }}">{{ v.verdict.value }}</span></td>
+      <td>{{ v.defect_title or v.unverified_reason or v.observed }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Defects ({{ failed | length }})</h2>
+  {% if not failed %}<p>No confirmed defects were found among the criteria that could be verified.</p>{% endif %}
+  {% for v in failed %}
+  <section class="defect">
+    <h3>D{{ loop.index }}. {{ v.defect_title }}</h3>
+    <div><span class="tag failed">{{ v.severity.value if v.severity else 'unrated' }}</span>
+      <code>{{ v.criterion_id }}</code>
+      {% if v.confirmed %}&middot; reproduced on a fresh re-run{% elif v.confirmed == false %}&middot; not reproduced{% else %}&middot; not re-run{% endif %}</div>
+    <dl>
+      <dt>Expected</dt><dd>{{ v.expected }}</dd>
+      <dt>Observed</dt><dd>{{ v.observed }}</dd>
+      {% if v.observed_quote %}<dt>Evidence quote</dt><dd><blockquote>{{ v.observed_quote }}</blockquote></dd>{% endif %}
+      {% if v.source_excerpt %}<dt>PRD wording</dt><dd><blockquote>{{ v.source_excerpt }}</blockquote></dd>{% endif %}
+      <dt>Steps to reproduce</dt>
+      <dd><ol>{% for s in v.repro_steps %}<li>{{ s }}</li>{% else %}<li>(no steps recorded)</li>{% endfor %}</ol></dd>
+      {% if v.console_errors %}<dt>Console errors</dt><dd>{{ v.console_errors[:4] | join('; ') }}</dd>{% endif %}
+      {% if v.failed_requests %}<dt>Failed requests</dt><dd>{{ v.failed_requests[:4] | join('; ') }}</dd>{% endif %}
+    </dl>
+    {% for shot in v.evidence_screenshots %}{% set src = image(shot) %}{% if src %}<img src="{{ src }}" alt="Screenshot {{ shot }}">{% else %}<div><code>{{ shot }}</code></div>{% endif %}{% endfor %}
+  </section>
+  {% endfor %}
+
+  <h2>Unverified ({{ unverified | length }})</h2>
+  <p>These could not be decided from evidence. Each reason is stated; nothing was guessed.</p>
+  <ul>{% for v in unverified %}<li><code>{{ v.criterion_id }}</code> {{ v.statement }}: {{ v.unverified_reason or 'inconclusive' }}</li>{% endfor %}</ul>
+
+  {% if report.out_of_scope %}
+  <h2>Out of scope (stated in the PRD, not tested)</h2>
+  <ul>{% for item in report.out_of_scope %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <h2>Cost breakdown</h2>
+  <table>
+    <tr><th>Stage</th><th>Model</th><th>Calls</th><th>Input</th><th>Output</th><th>Cache read</th><th>Cache write</th><th>USD</th></tr>
+    {% for r in report.cost.rows %}
+    <tr><td>{{ r.stage }}</td><td>{{ r.model }}</td><td class="num">{{ r.calls }}</td>
+      <td class="num">{{ '{:,}'.format(r.input_tokens) }}</td><td class="num">{{ '{:,}'.format(r.output_tokens) }}</td>
+      <td class="num">{{ '{:,}'.format(r.cache_read_tokens) }}</td><td class="num">{{ '{:,}'.format(r.cache_write_tokens) }}</td>
+      <td class="num">{{ r.usd | usd }}</td></tr>
+    {% endfor %}
+    <tr><td><b>Total</b></td><td></td><td class="num">{{ report.cost.total_calls }}</td>
+      <td class="num">{{ '{:,}'.format(report.cost.total_input_tokens) }}</td><td class="num">{{ '{:,}'.format(report.cost.total_output_tokens) }}</td>
+      <td></td><td></td><td class="num"><b>{{ report.cost.total_usd | usd }}</b></td></tr>
+  </table>
+  {% if report.cost.unpriced_models %}<p class="note">No price known for {{ report.cost.unpriced_models | join(', ') }}; total omitted.</p>{% endif %}
+</main>
+</body>
+</html>

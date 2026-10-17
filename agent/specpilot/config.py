@@ -60,6 +60,13 @@ class Settings(BaseSettings):
     def allowed_host_list(self) -> list[str]:
         return [h.strip().lower() for h in self.allowed_hosts.split(",") if h.strip()]
 
+    # --- Audit run ---
+    max_scenarios_per_criterion: int = 3  # normal + negative/edge scenarios per criterion
+    replay_failures: bool = True  # re-run each failed scenario in a fresh browser to confirm it
+    max_cost_usd: float | None = None  # stop starting new criteria once spend reaches this
+    pricing_file: str | None = None  # JSON overriding the built-in price table (USD per MTok)
+    verifier_images: int = 2  # screenshots shown to the verifier (0 disables)
+
 
 @lru_cache
 def get_settings() -> Settings:

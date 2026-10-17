@@ -2,7 +2,8 @@
 
 **SpecPilot** is an autonomous QA agent. Give it a live web application and its written product
 requirements (PRD); it interprets the PRD, plans normal, negative and boundary scenarios, drives a
-real browser, and reports **passed / failed / unverified** for every requirement, with evidence.
+real browser, and reports **passed / failed / unverified** for every requirement, with evidence,
+reproduction steps and a cost breakdown.
 
 > Status: under active development for the CDF Agentic QA Hackathon. See [PLAN.md](PLAN.md).
 
@@ -19,10 +20,35 @@ agent/             # SpecPilot, the autonomous QA agent (this project)
 
 ```bash
 cd agent
-python -m venv .venv && source .venv/bin/activate
-make install
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+playwright install chromium
 cp .env.example .env          # add your ANTHROPIC_API_KEY
-specpilot parse-spec ../test-website/PRD.md
 ```
 
+```bash
+# 1. See how the PRD is understood
+specpilot parse-spec ../test-website/PRD.md
+
+# 2. Full audit of a running app against its PRD
+specpilot run http://localhost:3000 --spec ../test-website/PRD.md --out runs/demo
+
+# 3. Re-render a report, or resume an interrupted run
+specpilot report runs/demo
+specpilot run http://localhost:3000 --spec ../test-website/PRD.md --out runs/demo --resume
+```
+
+Useful options: `--only R1,R3.C2`, `--limit 5`, `--max-cost 2` (USD), `--no-replay`, `--headed`.
+
+## How a verdict is reached
+
+1. **Parse** the PRD into criteria, each tied to verbatim PRD wording.
+2. **Plan** normal / negative / boundary scenarios, only where the PRD states a rule.
+3. **Execute** each scenario in a fresh browser context (observe, act, repeat) with step and time budgets.
+4. **Verify**: a reviewer compares expected vs observed and must quote evidence that is mechanically
+   checked against what the browser recorded. Otherwise the result is *unverified*.
+5. **Confirm**: failures are re-run in a clean browser; a defect that does not reproduce is not reported as one.
+6. **Report**: `report.html`, `report.md`, `report.json`, with reproduction steps, screenshots and cost per stage and model.
+
+Everything a run produces is plain files in the run directory (`verdicts/`, per-scenario evidence, reports).
 More documentation arrives with each development day; the final architecture README replaces this file.

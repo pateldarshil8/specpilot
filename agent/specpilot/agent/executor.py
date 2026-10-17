@@ -34,6 +34,17 @@ def _excerpt(observation: Observation, limit: int = 600) -> str:
     return observation.visible_text[:limit]
 
 
+def _target(observation: Observation, ref: str | None) -> str:
+    """Readable description of the element a ref pointed at, e.g. 'button "Add to cart"'."""
+    if not ref:
+        return ""
+    for el in observation.elements:
+        if el.ref == ref:
+            label = el.role or el.tag
+            return f'{label} "{el.name}"' if el.name else label
+    return ""
+
+
 class Executor:
     def __init__(
         self,
@@ -150,6 +161,7 @@ class Executor:
                     )
                 hint = LOOP_HINT
 
+            target = _target(observation, action.ref)
             result = execute_action(self.session, action)
             consecutive_failures = 0 if result.ok else consecutive_failures + 1
             try:
@@ -164,6 +176,7 @@ class Executor:
                     thought=decision.thought,
                     action=action,
                     result=result,
+                    target=target,
                     url=observation.url,
                     title=observation.title,
                     screenshot=observation.screenshot_path,

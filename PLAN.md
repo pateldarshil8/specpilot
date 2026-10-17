@@ -45,7 +45,7 @@ PRD + URL ─▶ 1 Spec parser ─▶ 2 Scenario planner ─▶ 3 Browser agent 
 ## 3. Tech stack
 
 Python 3.11+, Pydantic v2, Anthropic SDK (forced tool use for structured output), Playwright (Chromium),
-Typer + Rich CLI, SQLModel/SQLite, Jinja2 reports, FastAPI + SSE, React + TypeScript + Vite + Tailwind
+Typer + Rich CLI, file-based run store (plain JSON), Jinja2 reports, FastAPI + SSE, React + TypeScript + Vite + Tailwind
 dashboard, pytest/ruff/mypy/Vitest, Docker + GitHub Actions.
 
 ## 4. Repository layout (mirrors the participant package)
@@ -63,7 +63,7 @@ agent/               # SpecPilot source, setup scripts, tests, .env.example
 |---|---|---|
 | 1 | Foundation + spec understanding | Repo scaffold, config, schemas, LLM layer (Anthropic + mock, usage tracking, model routing, caching), PRD parser with excerpt grounding, `parse-spec` CLI, tests, CI-ready tooling, `test-website/` from kit |
 | 2 | Browser execution + resilience | Playwright session, DOM observation, action executor, origin guard, evidence capture, loop detection, budgets, `explore` CLI, fixture-site tests |
-| 3 | Planning, verification, reporting | Scenario planner, verifier + replay confirmation, passed/failed/unverified model, storage, audit report (JSON/MD/HTML) with repro steps and cost breakdown, `run` CLI |
+| 3 | Planning, verification, reporting | Scenario planner, verifier + replay confirmation, passed/failed/unverified model, run store, audit report (JSON/MD/HTML) with repro steps and cost breakdown, `run` CLI |
 | 4 | API + dashboard | FastAPI run API with SSE progress, React dashboard (live run, results, evidence viewer), API tests |
 | 5 | Ship | DemoBank runner scripts, hardening (secret redaction, retries), Docker, GitHub Actions, final architecture README (env requirements, run commands, known limitations), demo video script, audit report + cost exports, submission checklist |
 
