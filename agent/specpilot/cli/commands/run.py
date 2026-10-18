@@ -18,15 +18,10 @@ _STYLE = {Verdict.PASSED: "green", Verdict.FAILED: "red", Verdict.UNVERIFIED: "y
 
 
 def _load_spec(path: Path, client: LLMClient, settings: Settings) -> ParsedSpec:
-    from specpilot.spec import SpecParser
+    from specpilot.spec.loader import load_spec_text
 
     text = path.read_text(encoding="utf-8")
-    if path.suffix.lower() == ".json":
-        try:
-            return ParsedSpec.model_validate_json(text)
-        except ValueError:
-            pass  # not a parsed spec; treat it as a PRD written as text
-    return SpecParser(client, model=settings.model_for("spec")).parse(text)
+    return load_spec_text(text, client, settings, json_ok=path.suffix.lower() == ".json")
 
 
 def register(app: typer.Typer) -> None:

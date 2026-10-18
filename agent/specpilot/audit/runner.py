@@ -6,7 +6,10 @@ Resilience rules:
   run carries on (a crashed browser is restarted);
 * each verdict is written to disk as soon as it is known, so ``--resume`` can continue after a
   crash and nothing is lost;
-* a cost budget stops new work cleanly and marks the rest unverified.
+* a cost budget (or a cancel request) stops new work cleanly and marks the rest unverified.
+
+Progress is reported two ways: ``progress`` receives human-readable lines (used by the CLI) and
+``on_event`` receives small structured dicts (used by the API to stream a live view).
 """
 
 from __future__ import annotations
@@ -14,6 +17,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from specpilot.agent import EvidenceWriter, Executor
 from specpilot.audit.store import RunStore
@@ -34,6 +38,7 @@ from specpilot.schemas import (
     RunReport,
     Scenario,
     ScenarioKind,
+    StepRecord,
     Verdict,
     utcnow,
 )
@@ -41,6 +46,9 @@ from specpilot.verify import Verifier
 from specpilot.verify.verifier import outcome_of
 
 Progress = Callable[[str], None]
+Event = dict[str, Any]
+EventSink = Callable[[Event], None]
+StopCheck = Callable[[], bool]
 
 
 def select_criteria(spec: ParsedSpec, only: list[str] | None, limit: int | None) -> list[Criterion]:
@@ -60,6 +68,8 @@ class AuditRunner:
         target_url: str,
         progress: Progress | None = None,
         resume: bool = False,
+        on_event: EventSink | None = None,
+        should_stop: StopCheck | None = None,
     ) -> None:
         self.settings = settings
         self.llm = llm
@@ -67,6 +77,9 @@ class AuditRunner:
         self.url = target_url
         self.say: Progress = progress or (lambda _msg: None)
         self.resume = resume
+        self.on_event = on_event
+        self.should_stop = should_stop
+        self._current = ""
         self.store = RunStore(run_dir)
         self.prices = load_prices(settings.pricing_file)
         self.verifier = Verifier(
@@ -77,6 +90,31 @@ class AuditRunner:
         )
 
     # ------------------------------------------------------------------
+
+    def _emit(self, kind: str, **data: Any) -> None:
+        if self.on_event is None:
+            return
+        try:
+            self.on_event({"type": kind, **data})
+        except Exception:  # noqa: BLE001 - a broken listener must never break the audit
+            pass
+
+    def _stopped(self) -> bool:
+        return bool(self.should_stop and self.should_stop())
+
+    def _on_step(self, record: StepRecord) -> None:
+        self._emit(
+            "step",
+            criterion_id=self._current,
+            index=record.index,
+            action=record.action.kind.value,
+            target=record.target,
+            thought=record.thought[:240],
+            ok=record.result.ok,
+            message=record.result.message[:240],
+            url=record.url,
+            screenshot=record.screenshot,
+        )
 
     def run(
         self,
@@ -92,13 +130,19 @@ class AuditRunner:
             raise ValueError("No criteria selected: nothing to test.")
         self.store.save_spec(spec)
 
+        self._emit("started", total=len(criteria), target_url=self.url)
         plan = self._plan(criteria)
         verdicts: list[CriterionVerdict] = []
         budget_hit = False
+        cancelled = False
 
         with BrowserSession(self.settings, self.url, evidence_root=self.run_dir) as session:
             executor = Executor(
-                self.llm, session, self.settings, evidence=EvidenceWriter(self.run_dir)
+                self.llm,
+                session,
+                self.settings,
+                evidence=EvidenceWriter(self.run_dir),
+                on_step=self._on_step,
             )
             for n, criterion in enumerate(criteria, start=1):
                 cached = self.store.load_verdict(criterion.id) if self.resume else None
@@ -107,14 +151,28 @@ class AuditRunner:
                     self.say(
                         f"[{n}/{len(criteria)}] {criterion.id}: resumed ({cached.verdict.value})"
                     )
+                    self._emit("criterion_finished", **self._summary(n, len(criteria), cached))
                     continue
-                if budget_hit or self._over_budget():
+                if cancelled or self._stopped():
+                    cancelled = True
+                    verdict = self._skipped(
+                        criterion, "The run was cancelled before this criterion."
+                    )
+                elif budget_hit or self._over_budget():
                     budget_hit = True
                     verdict = self._skipped(
                         criterion, "The cost budget was reached before this criterion."
                     )
                 else:
                     self.say(f"[{n}/{len(criteria)}] {criterion.id}: {criterion.statement[:80]}")
+                    self._current = criterion.id
+                    self._emit(
+                        "criterion_started",
+                        criterion_id=criterion.id,
+                        index=n,
+                        total=len(criteria),
+                        statement=criterion.statement,
+                    )
                     verdict = self._audit_one(
                         session, executor, criterion, plan.for_criterion(criterion.id)
                     )
@@ -124,7 +182,10 @@ class AuditRunner:
                     f"    -> {verdict.verdict.value}"
                     + (f" ({verdict.defect_title})" if verdict.defect_title else "")
                 )
+                self._emit("criterion_finished", **self._summary(n, len(criteria), verdict))
 
+        if cancelled:
+            notes.append("The run was cancelled; remaining criteria were not tested.")
         if budget_hit:
             notes.append(
                 f"Cost budget of ${self.settings.max_cost_usd} reached; "
@@ -141,7 +202,21 @@ class AuditRunner:
             notes=notes,
         )
         self.store.save_report(report)
+        self._emit("finished", cancelled=cancelled, budget_hit=budget_hit)
         return report
+
+    @staticmethod
+    def _summary(index: int, total: int, verdict: CriterionVerdict) -> dict[str, Any]:
+        return {
+            "criterion_id": verdict.criterion_id,
+            "index": index,
+            "total": total,
+            "verdict": verdict.verdict.value,
+            "defect_title": verdict.defect_title,
+            "severity": verdict.severity.value if verdict.severity else None,
+            "unverified_reason": verdict.unverified_reason,
+            "confirmed": verdict.confirmed,
+        }
 
     # ------------------------------------------------------------------
 
@@ -151,6 +226,7 @@ class AuditRunner:
             if all(c.id in known for c in criteria):
                 return cached
         self.say("Planning test scenarios...")
+        self._emit("planning")
         planner = ScenarioPlanner(
             self.llm,
             model=self.settings.model_for("plan"),
@@ -205,6 +281,8 @@ class AuditRunner:
         try:
             pairs: list[tuple[Scenario, ExecutionResult]] = []
             for i, scenario in enumerate(scenarios, start=1):
+                if pairs and self._stopped():
+                    break  # cancelled: judge on the scenarios already run
                 result = executor.run(self._task(criterion, scenario, f"s{i}"))
                 pairs.append((scenario, result))
                 blocked = (
@@ -239,6 +317,7 @@ class AuditRunner:
                 index = int(note.split(":")[1].split()[0]) - 1
         scenario, first = pairs[min(index, len(pairs) - 1)]
         self.say("    confirming failure with a fresh re-run...")
+        self._emit("confirming", criterion_id=criterion.id)
         rerun = executor.run(self._task(criterion, scenario, f"s{index + 1}-replay"))
         second = self.verifier.verify(criterion, [(scenario, rerun)], replay_of=first.criterion_id)
         verdict.scenarios.extend(second.scenarios)

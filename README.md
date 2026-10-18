@@ -40,6 +40,25 @@ specpilot run http://localhost:3000 --spec ../test-website/PRD.md --out runs/dem
 
 Useful options: `--only R1,R3.C2`, `--limit 5`, `--max-cost 2` (USD), `--no-replay`, `--headed`.
 
+## Dashboard and API
+
+```bash
+cd agent
+make web-install web-build     # once: installs and builds the React dashboard (needs Node 20+)
+specpilot serve                # http://127.0.0.1:8000
+```
+
+Paste a PRD and a URL, start an audit, and watch the verdict tape fill in while the agent works.
+Each failed criterion shows what was expected, what was observed, reproduction steps and
+screenshots; the Cost tab breaks spend down by stage and model. Runs can be cancelled, and finished
+runs stay available after a restart. For dashboard development run `make web-dev` next to
+`specpilot serve`.
+
+The same features are available as a JSON API (interactive docs at `/docs`): `POST /api/runs`,
+`GET /api/runs/{id}`, `GET /api/runs/{id}/events` (server-sent events), `POST /api/runs/{id}/cancel`,
+and `GET /api/runs/{id}/report.html|md|json`. The API has no authentication; keep it on
+`127.0.0.1` (the default).
+
 ## How a verdict is reached
 
 1. **Parse** the PRD into criteria, each tied to verbatim PRD wording.

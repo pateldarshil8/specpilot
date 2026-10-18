@@ -67,6 +67,18 @@ class Settings(BaseSettings):
     pricing_file: str | None = None  # JSON overriding the built-in price table (USD per MTok)
     verifier_images: int = 2  # screenshots shown to the verifier (0 disables)
 
+    # --- Web API and dashboard ---
+    web_host: str = "127.0.0.1"  # the API has no authentication: keep it on loopback
+    web_port: int = 8000
+    web_dist_dir: str | None = None  # built dashboard; defaults to agent/web/dist when present
+    web_max_concurrent_runs: int = 1  # further runs wait in the queue
+    web_max_prd_chars: int = 200_000
+    web_cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"  # Vite dev server
+
+    @property
+    def web_cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.web_cors_origins.split(",") if o.strip()]
+
 
 @lru_cache
 def get_settings() -> Settings:

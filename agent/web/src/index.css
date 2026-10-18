@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 2px solid theme('colors.live');
+    outline-offset: 2px;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-sm border border-ink bg-ink px-4 py-2 text-sm font-medium text-panel;
+  }
+  .btn:hover {
+    @apply bg-live border-live;
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center rounded-sm border border-rule bg-panel px-3 py-1.5 text-sm text-ink;
+  }
+  .btn-quiet:hover {
+    @apply border-ink;
+  }
+  .field {
+    @apply w-full rounded-sm border border-rule bg-white px-3 py-2 text-sm;
+  }
+  .field:focus {
+    @apply border-live;
+  }
+  .chip {
+    @apply inline-block rounded-sm px-2 py-0.5 text-xs font-medium;
+  }
+}
+
+/* The verdict tape: one cell per criterion, filled in as the audit decides each one. */
+.tape-cell {
+  min-width: 8px;
+  height: 34px;
+  flex: 1 1 0;
+  border: 1px solid transparent;
+}
+.tape-waiting {
+  background: repeating-linear-gradient(
+    135deg,
+    #e6eae3 0 4px,
+    #f2f4f0 4px 8px
+  );
+  border-color: #d6dcd2;
+}
+.tape-live {
+  background: #2c4f9e;
+  animation: tape-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tape-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape-live {
+    animation: none;
+  }
+}

@@ -21,3 +21,17 @@ check: lint typecheck test
 
 browsers:
 	playwright install chromium
+
+.PHONY: serve web-install web-build web-dev
+
+serve:
+	specpilot serve
+
+web-install:
+	cd web && npm ci
+
+web-build:
+	cd web && npm run build
+
+web-dev:
+	cd web && npm run dev
