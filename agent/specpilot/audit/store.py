@@ -15,6 +15,7 @@ from typing import TypeVar
 from pydantic import BaseModel
 
 from specpilot.schemas import AuditPlan, CriterionVerdict, ParsedSpec, RunReport
+from specpilot.security import redact
 
 M = TypeVar("M", bound=BaseModel)
 
@@ -28,10 +29,11 @@ class RunStore:
         self.run_dir = run_dir
         (run_dir / "verdicts").mkdir(parents=True, exist_ok=True)
 
-    def _write(self, name: str, model: BaseModel) -> Path:
+    def _write(self, name: str, model: BaseModel, *, mask: bool = False) -> Path:
         path = self.run_dir / name
         tmp = path.with_suffix(path.suffix + ".tmp")
-        tmp.write_text(model.model_dump_json(indent=2), encoding="utf-8")
+        text = model.model_dump_json(indent=2)
+        tmp.write_text(redact(text) if mask else text, encoding="utf-8")
         tmp.replace(path)  # atomic: a crash never leaves a half-written file
         return path
 
@@ -57,13 +59,13 @@ class RunStore:
         return self._read("plan.json", AuditPlan)
 
     def save_verdict(self, verdict: CriterionVerdict) -> None:
-        self._write(f"verdicts/{safe_name(verdict.criterion_id)}.json", verdict)
+        self._write(f"verdicts/{safe_name(verdict.criterion_id)}.json", verdict, mask=True)
 
     def load_verdict(self, criterion_id: str) -> CriterionVerdict | None:
         return self._read(f"verdicts/{safe_name(criterion_id)}.json", CriterionVerdict)
 
     def save_report(self, report: RunReport) -> None:
-        self._write("report.json", report)
+        self._write("report.json", report, mask=True)
 
     def load_report(self) -> RunReport | None:
         return self._read("report.json", RunReport)

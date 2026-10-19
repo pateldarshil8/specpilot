@@ -1,73 +1,257 @@
 # SpecPilot
 
-**SpecPilot** is an autonomous QA agent. Give it a live web application and its written product
-requirements (PRD); it interprets the PRD, plans normal, negative and boundary scenarios, drives a
-real browser, and reports **passed / failed / unverified** for every requirement, with evidence,
-reproduction steps and a cost breakdown.
+SpecPilot is an autonomous QA agent. You give it the URL of a running web application and its
+product requirements document (PRD). It reads the PRD, plans normal, negative and boundary
+scenarios, drives a real browser through them, and reports every requirement as **passed**,
+**failed** or **unverified**, with the evidence behind each verdict, steps to reproduce every defect
+and an estimate of what the run cost.
 
-> Status: under active development for the CDF Agentic QA Hackathon. See [PLAN.md](PLAN.md).
+It was built for the Agentic QA Hackathon, where the application under test is DemoBank. Nothing in
+it is specific to DemoBank: there are no hard-coded selectors, scripts or expected answers. The PRD is
+the source of truth, the running application is the evidence, and the application's source code is
+never read.
 
 ## Repository layout
 
 ```text
 README.md
-PLAN.md
-test-website/      # DemoBank, the application under test (organizer-provided)
-agent/             # SpecPilot, the autonomous QA agent (this project)
+test-website/      DemoBank PRD and setup notes (the application under test)
+agent/             SpecPilot
+  specpilot/       the agent: spec parsing, planning, browser, verification, reports, API
+  web/             dashboard (React + TypeScript)
+  scripts/         setup and DemoBank runner scripts
+  tests/           automated tests (scripted model, local fixture site, no network needed)
+.github/workflows/ CI
 ```
 
-## Quick start
+## How it works
+
+```text
+ PRD + URL
+    |
+    v
+ 1. Spec parser        criteria, each tied to a verbatim PRD excerpt
+    |
+    v
+ 2. Scenario planner   normal / negative / boundary scenarios per criterion
+    |
+    v
+ 3. Browser agent      observe -> decide -> act loop on real Chromium
+    |
+    v
+ 4. Verifier           expected vs observed, with evidence checks
+    |
+    v
+ 5. Replay             every failure is re-run in a fresh browser
+    |
+    v
+ 6. Report             report.html / report.md / report.json / cost.csv
+```
+
+1. **Spec parser.** The PRD becomes a list of testable criteria. Each carries a verbatim excerpt,
+   which is checked against the PRD text, so an invented requirement is flagged. Behaviour that
+   cannot be seen through a UI (for example "never connects to an external bank") is marked
+   *limited* and can never be reported as passed.
+2. **Scenario planner.** One batched model call plans up to three scenarios per criterion: the
+   normal path first, then negative and boundary cases where the PRD states a rule to test.
+3. **Browser agent.** For every scenario the agent starts a fresh browser context. Each step it is
+   shown the visible text, the interactive elements (each with a short ref) and, optionally, a
+   screenshot, and chooses one action: click, type, select, press a key, scroll, navigate, go back, wait,
+   assert that text is (or is not) on the page, or finish. Step and time budgets, loop detection
+   and an origin allow-list bound every scenario.
+4. **Verifier.** A separate model call compares what the PRD expects with what was recorded. The
+   verdict must quote the evidence, and the quote is mechanically checked against what the browser
+   actually showed. A pass needs the main scenario to have completed; a missing or unmatched quote
+   downgrades the result to *unverified*. With no evidence recorded, the model is not called at all.
+5. **Replay.** A failure is re-run from scratch in a new browser context. If it reproduces it is
+   marked confirmed; if the re-run passes, it is reported as *unverified* (possibly flaky, or an
+   agent mistake) rather than as a defect.
+6. **Report.** Requirement-level results, defects with expected and observed values, evidence quotes,
+   screenshots, console errors, failed requests, numbered reproduction steps and the cost breakdown.
+
+Two figures summarise a run: the **pass rate** over criteria that could be decided (weighted by
+priority) and the **coverage**, the share of criteria that could be decided at all. Unverified
+criteria are listed with the reason, never guessed.
+
+## Environment requirements
+
+| Need | Details |
+|---|---|
+| OS | macOS or Linux. On Windows use WSL or Docker. |
+| Python | 3.11 or newer. |
+| Browser | Chromium, installed by `playwright install chromium` (the setup script does this). |
+| Model access | An Anthropic API key in `ANTHROPIC_API_KEY`. Provide your own; none is bundled. |
+| Network | Outbound HTTPS to the Anthropic API, and access to the application under test. |
+| Node.js | 22.12 or newer, only to build and develop the dashboard. The command line does not need it. |
+| Docker | Optional, for the container image. |
+
+## Setup
+
+```bash
+cd agent
+scripts/setup.sh              # virtual environment, dependencies, Chromium, dashboard build
+source .venv/bin/activate
+# add your key to agent/.env:  ANTHROPIC_API_KEY=...
+```
+
+`SKIP_WEB=1 scripts/setup.sh` skips the dashboard and needs no Node. The manual equivalent:
 
 ```bash
 cd agent
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 playwright install chromium
-cp .env.example .env          # add your ANTHROPIC_API_KEY
+cp .env.example .env
+make web-install web-build    # optional: dashboard
 ```
 
-```bash
-# 1. See how the PRD is understood
-specpilot parse-spec ../test-website/PRD.md
+## Run commands
 
-# 2. Full audit of a running app against its PRD
-specpilot run http://localhost:3000 --spec ../test-website/PRD.md --out runs/demo
-
-# 3. Re-render a report, or resume an interrupted run
-specpilot report runs/demo
-specpilot run http://localhost:3000 --spec ../test-website/PRD.md --out runs/demo --resume
-```
-
-Useful options: `--only R1,R3.C2`, `--limit 5`, `--max-cost 2` (USD), `--no-replay`, `--headed`.
-
-## Dashboard and API
+Audit DemoBank (the URL is provided by the organisers):
 
 ```bash
 cd agent
-make web-install web-build     # once: installs and builds the React dashboard (needs Node 20+)
-specpilot serve                # http://127.0.0.1:8000
+scripts/run_demobank.sh https://<demobank-url>
 ```
 
-Paste a PRD and a URL, start an audit, and watch the verdict tape fill in while the agent works.
-Each failed criterion shows what was expected, what was observed, reproduction steps and
-screenshots; the Cost tab breaks spend down by stage and model. Runs can be cancelled, and finished
-runs stay available after a restart. For dashboard development run `make web-dev` next to
-`specpilot serve`.
+That runs `specpilot run <url> --spec ../test-website/PRD.md`, prints the cost breakdown and tells
+you where the report is. The underlying commands:
 
-The same features are available as a JSON API (interactive docs at `/docs`): `POST /api/runs`,
-`GET /api/runs/{id}`, `GET /api/runs/{id}/events` (server-sent events), `POST /api/runs/{id}/cancel`,
-and `GET /api/runs/{id}/report.html|md|json`. The API has no authentication; keep it on
-`127.0.0.1` (the default).
+```bash
+specpilot parse-spec ../test-website/PRD.md          # see how the PRD is understood
+specpilot explore <url> --goal "open the first account"   # let the agent roam, with evidence
+specpilot run <url> --spec ../test-website/PRD.md --out runs/demo
+specpilot report runs/demo                           # re-render report.md / report.html
+specpilot cost runs/demo --format csv                # cost by stage and model
+specpilot serve                                      # dashboard and API on http://127.0.0.1:8000
+```
 
-## How a verdict is reached
+Useful options for `run`: `--only R1,R3.C2` (criteria or requirements), `--limit 5`,
+`--max-cost 2` (stop starting new criteria after about 2 USD), `--no-replay`, `--headed` (show the
+browser), `--resume` (continue an interrupted run in the same `--out` directory) and
+`--fail-on-defects` (exit 1 when any criterion fails, for CI use).
 
-1. **Parse** the PRD into criteria, each tied to verbatim PRD wording.
-2. **Plan** normal / negative / boundary scenarios, only where the PRD states a rule.
-3. **Execute** each scenario in a fresh browser context (observe, act, repeat) with step and time budgets.
-4. **Verify**: a reviewer compares expected vs observed and must quote evidence that is mechanically
-   checked against what the browser recorded. Otherwise the result is *unverified*.
-5. **Confirm**: failures are re-run in a clean browser; a defect that does not reproduce is not reported as one.
-6. **Report**: `report.html`, `report.md`, `report.json`, with reproduction steps, screenshots and cost per stage and model.
+### Dashboard
 
-Everything a run produces is plain files in the run directory (`verdicts/`, per-scenario evidence, reports).
-More documentation arrives with each development day; the final architecture README replaces this file.
+`specpilot serve` opens a dashboard where you paste a PRD and a URL, start a run, and watch a verdict
+tape fill in as each criterion is decided, with a live feed of the agent's actions and screenshots.
+Failed criteria show expected and observed values, reproduction steps and screenshots. Runs can be
+cancelled, and finished runs stay available after a restart. The same functions are exposed as a
+JSON API (documentation at `/docs`); `GET /api/runs/{id}/events` streams progress as server-sent
+events. During dashboard development run `make web-dev` next to `specpilot serve`.
+
+### Docker
+
+```bash
+cd agent
+cp .env.example .env          # add ANTHROPIC_API_KEY
+docker compose up --build     # dashboard at http://localhost:8000
+```
+
+To audit an application running on your own machine from the container, use
+`http://host.docker.internal:<port>` as the URL.
+
+## Configuration
+
+Everything is set through environment variables or `agent/.env` (see `agent/.env.example`).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | none | API key. Required for real runs. |
+| `SPECPILOT_LLM_MODEL` | see `.env.example` | Model used for every stage unless overridden. |
+| `SPECPILOT_LLM_MODEL_AGENT` / `_PLANNER` / `_VERIFIER` | unset | Per-stage models, for example a cheaper one for the browser-driving agent. |
+| `SPECPILOT_MAX_STEPS_PER_CRITERION` | 25 | Step budget for one scenario. |
+| `SPECPILOT_CRITERION_TIMEOUT_S` | 240 | Time budget for one scenario. |
+| `SPECPILOT_MAX_SCENARIOS_PER_CRITERION` | 3 | Normal plus negative or boundary scenarios per criterion. |
+| `SPECPILOT_REPLAY_FAILURES` | true | Re-run failures to confirm them. |
+| `SPECPILOT_MAX_COST_USD` | unset | Stop starting new criteria once estimated spend reaches this. |
+| `SPECPILOT_USE_VISION` | true | Send a screenshot with each agent decision. |
+| `SPECPILOT_ALLOWED_HOSTS` | unset | Extra hostnames the agent may visit (for example a login host). |
+| `SPECPILOT_BROWSER_ARGS` | unset | Extra Chromium flags, such as `--no-sandbox` when running as root. |
+| `SPECPILOT_PRICING_FILE` | unset | JSON file overriding the built-in price table. |
+| `SPECPILOT_LLM_MAX_RETRIES` / `_TIMEOUT_S` | 4 / 120 | Retry and timeout policy for API calls. |
+
+## Cost
+
+Every model call is recorded with its stage, model and token counts (input, output, cache reads and
+cache writes). The report converts these to USD using a price table in `llm/pricing.py`, shows the
+total, the cost per criterion, and a table by stage and model, and writes the same table to
+`cost.csv`. The figures are estimates from token usage, not an invoice.
+
+How the agent keeps the cost down:
+
+- one batched planning call for up to eight criteria instead of one call each;
+- prompt caching on the long, repeated system prompts;
+- a text-first observation, with screenshots as a supplement and capped at two for the verifier;
+- step and time budgets, loop detection, and skipping the remaining scenarios of a criterion when
+  its main path is blocked;
+- per-stage model routing, and a hard spending limit with `--max-cost`;
+- no model call at all for a criterion that produced no evidence.
+
+## Resilience
+
+- Each scenario runs in a fresh browser context, so one broken page cannot affect the next.
+- After every action SpecPilot waits for the page to settle, which copes with asynchronous UI updates.
+- Repeating the same action on an unchanged page triggers a warning and then a stop; consecutive
+  failed actions end the scenario instead of looping.
+- Any failure while testing one criterion becomes an *unverified* result with the reason, and the run
+  carries on. A crashed browser is restarted for the next criterion.
+- Verdicts are written to disk as soon as they are known, so `--resume` continues after a crash.
+- Transient API errors (rate limits, overload, dropped connections) are retried with backoff.
+
+## Safety and guardrails
+
+- **Synthetic data only.** The agent never invents or enters real credentials. A value that looks
+  like an API key, token, private key or social security number is refused before it is typed into the
+  application, and the same patterns are masked in reports, stored results and the live event stream.
+  Reproduction steps hide the value typed into any password-like field.
+- **Stays inside the application.** Browser navigation is limited to the target's origin (plus hosts
+  you list in `SPECPILOT_ALLOWED_HOSTS`); anything else is aborted and recorded.
+- **No load testing or probing.** Scenarios run one at a time in one browser, under step and time
+  budgets. SpecPilot does not scan ports, crawl other hosts or send bulk traffic.
+- **The API has no authentication.** It binds to `127.0.0.1` by default and warns if you change that.
+
+## What a run produces
+
+```text
+runs/<id>/
+  report.html  report.md  report.json  cost.csv
+  spec.json  plan.json  run.json
+  verdicts/<criterion>.json
+  <criterion>-s1/  steps.jsonl  result.json  step-001.jpg ...   evidence for each scenario
+```
+
+Everything is plain files, so a run can be inspected, archived or diffed without special tools.
+
+## Tests and CI
+
+```bash
+cd agent
+make check                    # ruff, mypy and pytest
+cd web && npm test            # dashboard unit tests
+```
+
+The automated tests use a scripted model and a small local site, so they need neither an API key
+nor network access, but they do launch Chromium. GitHub Actions runs lint, type checks and tests for
+the agent (Python 3.11 and 3.12) and type checks, tests and a build for the dashboard.
+
+## Known limitations
+
+- **Verdicts come from a model.** Verification checks and replay cut false positives, but they do not
+  remove them, and results can differ between runs. Treat a report as strong evidence to review, not
+  as a certificate.
+- **Only what the UI shows can be verified.** Database contents, e-mail, file downloads, server logs
+  and timing behaviour are out of reach and are reported as *unverified* with the reason.
+- **Black-box only.** SpecPilot takes a URL and a PRD. It does not read the application's source
+  code or repository.
+- **Observation is page-level.** The agent sees the main frame's DOM: content inside iframes, canvas
+  elements and shadow DOM is not observed, and only the first 120 interactive elements of a page are
+  shown to the model.
+- **No login barriers.** CAPTCHAs, multi-factor prompts and e-mail confirmation are not handled.
+  Credentials that the PRD supplies for a test account can be used; none are invented.
+- **Chromium at a desktop viewport.** Other browsers and responsive layouts are not exercised.
+- **Sequential by design.** Criteria run one after another, which keeps load on the target low but
+  makes a full run take minutes rather than seconds.
+- **Cost figures are estimates.** They depend on the built-in price table; update it, or point
+  `SPECPILOT_PRICING_FILE` at your own, if prices change.
+- **Run history is files on disk**, not a database, and the dashboard is meant for local use.

@@ -25,5 +25,7 @@ def create_llm(settings: Settings) -> LLMClient:
             model=settings.llm_model,
             max_tokens=settings.llm_max_tokens,
             prompt_caching=settings.llm_prompt_caching,
+            max_retries=settings.llm_max_retries,
+            timeout_s=settings.llm_timeout_s,
         )
     raise LLMError(f"Unknown LLM provider: {settings.llm_provider!r}")

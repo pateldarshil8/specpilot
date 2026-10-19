@@ -47,11 +47,16 @@ class AnthropicClient:
         max_tokens: int = 4096,
         prompt_caching: bool = True,
         client: Any | None = None,
+        max_retries: int = 2,
+        timeout_s: float = 120.0,
     ) -> None:
         if client is None:
             import anthropic
 
-            client = anthropic.Anthropic(api_key=api_key)
+            # The SDK retries rate limits, overloads and dropped connections with backoff.
+            client = anthropic.Anthropic(
+                api_key=api_key, max_retries=max_retries, timeout=timeout_s
+            )
         self._client: Any = client
         self.model = model
         self.max_tokens = max_tokens

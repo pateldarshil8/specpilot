@@ -35,3 +35,18 @@ web-build:
 
 web-dev:
 	cd web && npm run dev
+
+.PHONY: setup audit docker-build docker-run
+
+setup:
+	./scripts/setup.sh
+
+# make audit URL=https://your-demobank-url
+audit:
+	./scripts/run_demobank.sh $(URL)
+
+docker-build:
+	docker build -t specpilot .
+
+docker-run:
+	docker run --rm -p 8000:8000 --env-file .env -v specpilot-data:/data specpilot

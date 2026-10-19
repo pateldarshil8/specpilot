@@ -29,6 +29,7 @@ from specpilot.config import Settings
 from specpilot.llm import LLMClient
 from specpilot.report.render import write_all
 from specpilot.schemas import utcnow
+from specpilot.security import redact, redact_obj
 
 RUN_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
 Event = dict[str, Any]
@@ -190,7 +191,7 @@ class RunManager:
 
     def _publish(self, live: _Live, event: Event) -> None:
         with live.cond:
-            event = {"id": len(live.events), "ts": utcnow().isoformat(), **event}
+            event = {"id": len(live.events), "ts": utcnow().isoformat(), **redact_obj(event)}
             live.events.append(event)
             with (live.run_dir / "events.jsonl").open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(event, default=str) + "\n")
@@ -234,7 +235,7 @@ class RunManager:
             finally:
                 self._slots.release()
         except Exception as exc:  # noqa: BLE001 - report any failure instead of dying silently
-            meta.error = f"{type(exc).__name__}: {exc}"[:500]
+            meta.error = redact(f"{type(exc).__name__}: {exc}")[:500]
             self._publish(live, {"type": "error", "message": meta.error})
             self._finish(live, RunStatus.FAILED)
 

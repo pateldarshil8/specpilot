@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     def web_cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.web_cors_origins.split(",") if o.strip()]
 
+    # --- Resilience ---
+    llm_max_retries: int = 4  # transient API errors (rate limit, overload) are retried with backoff
+    llm_timeout_s: float = 120.0  # per request
+
 
 @lru_cache
 def get_settings() -> Settings:

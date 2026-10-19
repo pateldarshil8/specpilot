@@ -11,6 +11,7 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from specpilot.browser.session import BrowserSession
 from specpilot.schemas import Action, ActionKind, ActionResult
+from specpilot.security import looks_secret
 
 _REF = re.compile(r"^e\d+$")
 _MAX_WAIT_MS = 5000
@@ -129,6 +130,10 @@ def _dispatch(session: BrowserSession, action: Action) -> ActionResult:  # noqa:
     if kind is ActionKind.TYPE:
         if action.value is None:
             return _fail("type needs the text to enter in `value`")
+        if looks_secret(action.value):
+            return _fail(
+                "Refused: the value looks like a real credential. Use synthetic test data only."
+            )
         locator.fill(action.value)
         if action.submit:
             locator.press("Enter")

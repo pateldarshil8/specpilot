@@ -1,0 +1,18 @@
+# Starts the dashboard and API on http://localhost:8000.
+#   cp .env.example .env     # add ANTHROPIC_API_KEY
+#   docker compose up --build
+# To audit an app running on your own machine, use http://host.docker.internal:<port>.
+services:
+  specpilot:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - specpilot-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  specpilot-data:

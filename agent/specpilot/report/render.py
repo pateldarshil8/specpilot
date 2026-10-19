@@ -9,7 +9,9 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from specpilot.report.cost_export import to_csv
 from specpilot.schemas import CriterionVerdict, RunReport, Severity, Verdict
+from specpilot.security import redact
 
 _SEVERITY_ORDER = {Severity.CRITICAL: 0, Severity.HIGH: 1, Severity.MEDIUM: 2, Severity.LOW: 3}
 _ICON = {Verdict.PASSED: "PASS", Verdict.FAILED: "FAIL", Verdict.UNVERIFIED: "UNVERIFIED"}
@@ -183,11 +185,13 @@ def to_html(report: RunReport, run_dir: Path | None = None, embed_images: bool =
 
 
 def write_all(report: RunReport, run_dir: Path) -> dict[str, Path]:
-    """Write report.md and report.html next to report.json. Returns the written paths."""
+    """Write report.md, report.html and cost.csv next to report.json. Returns the paths."""
     paths = {
         "markdown": run_dir / "report.md",
         "html": run_dir / "report.html",
+        "cost": run_dir / "cost.csv",
     }
-    paths["markdown"].write_text(to_markdown(report), encoding="utf-8")
-    paths["html"].write_text(to_html(report, run_dir), encoding="utf-8")
+    paths["markdown"].write_text(redact(to_markdown(report)), encoding="utf-8")
+    paths["html"].write_text(redact(to_html(report, run_dir)), encoding="utf-8")
+    paths["cost"].write_text(to_csv(report.cost), encoding="utf-8")
     return paths
