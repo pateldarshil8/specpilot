@@ -192,7 +192,9 @@ class Action(BaseModel):
 
 
 class AgentDecision(BaseModel):
-    thought: str = Field(description="One or two sentences: what you see and why this action.")
+    thought: str = Field(
+        default="", description="One or two sentences: what you see and why this action."
+    )
     action: Action
 
 

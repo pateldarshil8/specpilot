@@ -12,6 +12,9 @@ from specpilot.llm.base import LLMError, T
 from specpilot.llm.usage import Usage, UsageTracker
 
 TOOL_NAME = "respond"
+AUTO_HINT = (
+    f"\n\nAnswer only by calling the `{TOOL_NAME}` tool exactly once. Do not reply with plain text."
+)
 
 
 def _media_type(image: bytes) -> str:
@@ -22,6 +25,16 @@ def _media_type(image: bytes) -> str:
     if image[:4] == b"RIFF" and image[8:12] == b"WEBP":
         return "image/webp"
     return "image/png"
+
+
+# Structured answers for these stages can be long (one criterion or scenario per behaviour), and a
+# truncated tool call is unusable, so they never run below this budget whatever the config says.
+STAGE_MIN_TOKENS = {"spec": 16000, "plan": 16000}
+
+
+def _forced_choice_rejected(exc: Exception) -> bool:
+    """True when the API refused a forced ``tool_choice`` for this model."""
+    return "tool_choice" in str(exc).lower()
 
 
 def _usage_from(response: Any) -> Usage:
@@ -37,6 +50,21 @@ def _usage_from(response: Any) -> Usage:
         cache_write_tokens=num("cache_creation_input_tokens"),
         calls=1,
     )
+
+
+def _raise_if_truncated(response: Any, budget: int) -> None:
+    if getattr(response, "stop_reason", None) == "max_tokens":
+        raise LLMError(
+            f"The model's answer was cut off at {budget} tokens. "
+            "Raise SPECPILOT_LLM_MAX_TOKENS or shorten the input."
+        )
+
+
+def _tool_input(response: Any) -> Any:
+    for block in response.content:
+        if getattr(block, "type", None) == "tool_use":
+            return block.input
+    return None
 
 
 class AnthropicClient:
@@ -63,6 +91,14 @@ class AnthropicClient:
         self.prompt_caching = prompt_caching
         self.name = f"anthropic:{model}"
         self.usage = UsageTracker()
+        # Some models reject a forced tool_choice; once seen, fall back to "auto" for the run.
+        self._force_tool = True
+
+    def _create(self, **kwargs: Any) -> Any:
+        try:
+            return self._client.messages.create(**kwargs)
+        except Exception as exc:  # the SDK raises several distinct error types
+            raise LLMError(f"Anthropic request failed: {exc}") from exc
 
     def complete_json(
         self,
@@ -93,28 +129,58 @@ class AnthropicClient:
             "description": "Return your answer in exactly this structure.",
             "input_schema": schema.model_json_schema(),
         }
-        system_block: dict[str, Any] = {"type": "text", "text": system}
-        if self.prompt_caching:
-            # The (long, identical) system prompt is re-sent on every call of a stage.
-            system_block["cache_control"] = {"type": "ephemeral"}
         used_model = model or self.model
-        try:
-            response = self._client.messages.create(
+        budget = max(max_tokens or self.max_tokens, STAGE_MIN_TOKENS.get(stage, 0))
+
+        def request(force: bool) -> Any:
+            text = system if force else system + AUTO_HINT
+            block: dict[str, Any] = {"type": "text", "text": text}
+            if self.prompt_caching:
+                # The (long, identical) system prompt is re-sent on every call of a stage.
+                block["cache_control"] = {"type": "ephemeral"}
+            choice: dict[str, Any] = (
+                {"type": "tool", "name": TOOL_NAME} if force else {"type": "auto"}
+            )
+            return self._create(
                 model=used_model,
-                max_tokens=max_tokens or self.max_tokens,
-                system=[system_block],
+                max_tokens=budget,
+                system=[block],
                 messages=[{"role": "user", "content": content}],
                 tools=[tool],
-                tool_choice={"type": "tool", "name": TOOL_NAME},
+                tool_choice=choice,
             )
-        except Exception as exc:  # the SDK raises several distinct error types
-            raise LLMError(f"Anthropic request failed: {exc}") from exc
+
+        if self._force_tool:
+            try:
+                response = request(True)
+            except LLMError as exc:
+                if not _forced_choice_rejected(exc):
+                    raise
+                self._force_tool = False
+                response = request(False)
+        else:
+            response = request(False)
 
         self.usage.record(stage, used_model, _usage_from(response))
-        for block in response.content:
-            if getattr(block, "type", None) == "tool_use":
+        _raise_if_truncated(response, budget)
+        block_out = _tool_input(response)
+        if block_out is None and not self._force_tool:
+            # Without a forced choice the model may answer in prose; ask once more.
+            response = request(False)
+            self.usage.record(stage, used_model, _usage_from(response))
+            block_out = _tool_input(response)
+        if block_out is not None:
+            try:
+                return schema.model_validate(block_out)
+            except ValidationError as first:
+                # A malformed structure is usually a one-off slip; ask once more before failing.
+                response = request(self._force_tool)
+                self.usage.record(stage, used_model, _usage_from(response))
+                retry_out = _tool_input(response)
                 try:
-                    return schema.model_validate(block.input)
+                    if retry_out is None:
+                        raise first
+                    return schema.model_validate(retry_out)
                 except ValidationError as exc:
                     raise LLMError(f"Model output did not match {schema.__name__}: {exc}") from exc
         raise LLMError("Model returned no structured output")
