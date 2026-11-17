@@ -7,13 +7,13 @@ test:
 	python -m pytest -q
 
 lint:
-	ruff check .
+	ruff check . ../evals
 
 format:
-	ruff format . && ruff check --fix .
+	ruff format . ../evals && ruff check --fix . ../evals
 
 typecheck:
-	mypy specpilot
+	mypy specpilot ../evals
 
 check: lint typecheck test
 

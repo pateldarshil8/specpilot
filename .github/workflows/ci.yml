@@ -29,9 +29,9 @@ jobs:
       - name: Install Chromium
         run: playwright install --with-deps chromium
       - name: Lint
-        run: ruff check .
+        run: ruff check . ../evals
       - name: Type check
-        run: mypy specpilot
+        run: mypy specpilot ../evals
       - name: Tests
         run: pytest -q
 
