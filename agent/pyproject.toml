@@ -37,7 +37,7 @@ include = ["specpilot*"]
 specpilot = ["report/templates/*.j2"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "../evals/tests"]
 pythonpath = ["."]
 
 [tool.ruff]

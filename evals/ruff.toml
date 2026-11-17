@@ -1,0 +1,5 @@
+# Same rules as the agent package; `evals` is first-party here.
+extend = "../agent/pyproject.toml"
+
+[lint.isort]
+known-first-party = ["specpilot", "evals"]

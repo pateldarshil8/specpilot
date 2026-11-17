@@ -152,6 +152,8 @@ class ActionKind(StrEnum):
     SCROLL = "scroll"
     WAIT = "wait"
     ASSERT_TEXT = "assert_text"
+    DOUBLE_CLICK = "double_click"
+    RESIZE = "resize"
     BACK = "back"
     DONE = "done"
 
@@ -163,7 +165,8 @@ class Action(BaseModel):
         default=None,
         description=(
             "navigate: URL or path. type: text to enter. select: option label. press: key name "
-            "such as Enter. scroll: 'up' or 'down'. assert_text: text to look for."
+            "such as Enter. scroll: 'up' or 'down'. assert_text: text to look for. "
+            "resize: viewport as WIDTHxHEIGHT, for example 480x800."
         ),
     )
     submit: bool = Field(default=False, description="type only: press Enter after typing.")
@@ -194,6 +197,13 @@ class Action(BaseModel):
 class AgentDecision(BaseModel):
     thought: str = Field(
         default="", description="One or two sentences: what you see and why this action."
+    )
+    notes: str = Field(
+        default="",
+        description=(
+            "Facts worth remembering from THIS page (exact values, labels, URLs, counts). Pages "
+            "you leave are not shown again, so record what you read before navigating away."
+        ),
     )
     action: Action
 
@@ -274,6 +284,13 @@ class Scenario(BaseModel):
     kind: ScenarioKind = ScenarioKind.NORMAL
     goal: str = Field(description="Self-contained instruction for the browser agent.")
     rationale: str = Field(default="", description="Why this scenario is worth running.")
+    changes_data: bool = Field(
+        default=False,
+        description=(
+            "True when the scenario submits something that changes application state "
+            "(creating, editing, deleting, transferring, saving)."
+        ),
+    )
 
 
 class CriterionPlan(BaseModel):
@@ -290,6 +307,9 @@ class AuditPlan(BaseModel):
             if plan.criterion_id == criterion_id:
                 return plan.scenarios
         return []
+
+    def changes_data(self, criterion_id: str) -> bool:
+        return any(s.changes_data for s in self.for_criterion(criterion_id))
 
 
 class Verdict(StrEnum):

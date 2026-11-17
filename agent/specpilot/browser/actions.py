@@ -15,6 +15,7 @@ from specpilot.security import looks_secret
 
 _REF = re.compile(r"^e\d+$")
 _MAX_WAIT_MS = 5000
+_SIZE = re.compile(r"^\s*(\d{3,4})\s*[xX×]\s*(\d{3,4})\s*$")
 
 
 def _ok(message: str) -> ActionResult:
@@ -99,6 +100,17 @@ def _dispatch(session: BrowserSession, action: Action) -> ActionResult:  # noqa:
         page.wait_for_timeout(ms)
         return _ok(f"Waited {ms} ms")
 
+    if kind is ActionKind.RESIZE:
+        match = _SIZE.match(action.value or "")
+        if not match:
+            return _fail("resize needs WIDTHxHEIGHT in `value`, for example 480x800")
+        width, height = int(match.group(1)), int(match.group(2))
+        if not (200 <= width <= 3840 and 200 <= height <= 2160):
+            return _fail("resize accepts widths 200-3840 and heights 200-2160")
+        page.set_viewport_size({"width": width, "height": height})
+        session.settle()
+        return _ok(f"Viewport is now {width}x{height}")
+
     if kind is ActionKind.ASSERT_TEXT:
         needle = _norm(action.value or "")
         if not needle:
@@ -126,6 +138,11 @@ def _dispatch(session: BrowserSession, action: Action) -> ActionResult:  # noqa:
         locator.click()
         session.settle()
         return _ok(f"Clicked [{action.ref}]. Page is now {page.url}")
+
+    if kind is ActionKind.DOUBLE_CLICK:
+        locator.dblclick()
+        session.settle()
+        return _ok(f"Double-clicked [{action.ref}]. Page is now {page.url}")
 
     if kind is ActionKind.TYPE:
         if action.value is None:

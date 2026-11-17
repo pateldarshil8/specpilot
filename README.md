@@ -168,6 +168,7 @@ Everything is set through environment variables or `agent/.env` (see `agent/.env
 | `SPECPILOT_USE_VISION` | true | Send a screenshot with each agent decision. |
 | `SPECPILOT_ALLOWED_HOSTS` | unset | Extra hostnames the agent may visit (for example a login host). |
 | `SPECPILOT_BROWSER_ARGS` | unset | Extra Chromium flags, such as `--no-sandbox` when running as root. |
+| `SPECPILOT_RESET_COMMAND` | unset | Command run before every scenario to restore seed data (local targets only; for example `scripts/reset_demobank_db.sh`). |
 | `SPECPILOT_PRICING_FILE` | unset | JSON file overriding the built-in price table. |
 | `SPECPILOT_LLM_MAX_RETRIES` / `_TIMEOUT_S` | 4 / 120 | Retry and timeout policy for API calls. |
 
@@ -198,6 +199,11 @@ How the agent keeps the cost down:
   carries on. A crashed browser is restarted for the next criterion.
 - Verdicts are written to disk as soon as they are known, so `--resume` continues after a crash.
 - Transient API errors (rate limits, overload, dropped connections) are retried with backoff.
+- The agent keeps a running notes scratchpad of what it has read, so it does not forget values
+  after navigating away and loop back to re-read them.
+- Checks whose scenarios change application state run after the read-only ones, so destructive
+  tests cannot corrupt the data that balances, seed records and history checks depend on. For a
+  local copy of the target, `SPECPILOT_RESET_COMMAND` restores seed data before every scenario.
 
 ## Safety and guardrails
 
@@ -249,7 +255,11 @@ the agent (Python 3.11 and 3.12) and type checks, tests and a build for the dash
   shown to the model.
 - **No login barriers.** CAPTCHAs, multi-factor prompts and e-mail confirmation are not handled.
   Credentials that the PRD supplies for a test account can be used; none are invented.
-- **Chromium at a desktop viewport.** Other browsers and responsive layouts are not exercised.
+- **Chromium only.** The agent can resize the viewport to check responsive layouts, but other
+  browsers are not exercised.
+- **Shared state on a hosted target.** SpecPilot cannot reset someone else's database. State-changing
+  checks run last and test data stays synthetic, but earlier changes can still affect later checks
+  unless you can supply a reset command.
 - **Sequential by design.** Criteria run one after another, which keeps load on the target low but
   makes a full run take minutes rather than seconds.
 - **Cost figures are estimates.** They depend on the built-in price table; update it, or point

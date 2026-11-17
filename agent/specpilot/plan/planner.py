@@ -93,7 +93,14 @@ class ScenarioPlanner:
             if not goal or key in seen:
                 continue
             seen.add(key)
-            out.append(Scenario(kind=s.kind, goal=goal, rationale=s.rationale.strip()))
+            out.append(
+                Scenario(
+                    kind=s.kind,
+                    goal=goal,
+                    rationale=s.rationale.strip(),
+                    changes_data=s.changes_data,
+                )
+            )
         # the happy path always runs first; trim to budget
         out.sort(key=lambda s: s.kind is not ScenarioKind.NORMAL)
         return out[: self.max_scenarios]

@@ -25,9 +25,12 @@ from specpilot.schemas import (
 MAX_CONSECUTIVE_FAILURES = 6
 LOOP_THRESHOLD = 3  # identical (page state, action) pairs before the agent is warned
 LOOP_HINT = (
-    "WARNING: you are repeating the same action on an unchanged page. Try a different approach, "
-    "or call done and report what you observed."
+    "WARNING: you are repeating the same action on an unchanged page. Everything you already "
+    "recorded is in your notes above. Try a different approach, or call done now and report "
+    "what you observed."
 )
+MAX_NOTE_CHARS = 600  # one step's note
+MAX_NOTES_TOTAL = 4000  # oldest notes are dropped beyond this
 
 
 def _excerpt(observation: Observation, limit: int = 600) -> str:
@@ -43,6 +46,16 @@ def _target(observation: Observation, ref: str | None) -> str:
             label = el.role or el.tag
             return f'{label} "{el.name}"' if el.name else label
     return ""
+
+
+def _remember(notes: list[str], note: str) -> None:
+    """Keep the agent's own record of what it read, bounded so the prompt stays small."""
+    text = " ".join(note.split())[:MAX_NOTE_CHARS]
+    if not text or text in notes:
+        return
+    notes.append(text)
+    while len(notes) > 1 and sum(len(n) for n in notes) > MAX_NOTES_TOTAL:
+        notes.pop(0)
 
 
 class Executor:
@@ -96,6 +109,7 @@ class Executor:
         loop_warnings = 0
         consecutive_failures = 0
         hint = ""
+        notes: list[str] = []
 
         for index in range(1, task.max_steps + 1):
             if time.monotonic() - started > self.settings.criterion_timeout_s:
@@ -112,7 +126,7 @@ class Executor:
             try:
                 decision = self.llm.complete_json(
                     system=AGENT_SYSTEM,
-                    user=build_user_prompt(task, steps, observation, hint),
+                    user=build_user_prompt(task, steps, observation, hint, notes),
                     schema=AgentDecision,
                     images=shots,
                     stage="agent",
@@ -122,6 +136,7 @@ class Executor:
                 return FinishReason.ERROR, None, "", str(exc), observation
             hint = ""
             action = decision.action
+            _remember(notes, decision.notes)
 
             if action.kind is ActionKind.DONE:
                 self._record(

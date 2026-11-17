@@ -26,6 +26,10 @@ Mention the exact expected text or number from the PRD when it gives one.
 account, cookies or data from earlier scenarios. Put any setup the scenario needs (for \
 example creating the prerequisite state through the UI) into the goal.
 - Prefer one thorough scenario over several shallow ones. Respect the maximum per criterion.
+- Set `changes_data` to true for any scenario that submits something which changes application \
+state (creating, editing, deleting, transferring, saving). Read-only scenarios (viewing, \
+filtering, navigating, checking layout) must have it false. Prefer small amounts and a single \
+submission, and never repeat a state-changing action more than the criterion needs.
 - Never plan denial-of-service, load, or security-probing activity, and never plan to leave the \
 application under test.
 """

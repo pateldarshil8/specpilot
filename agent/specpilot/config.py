@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     llm_max_retries: int = 4  # transient API errors (rate limit, overload) are retried with backoff
     llm_timeout_s: float = 120.0  # per request
 
+    # --- Test-data isolation ---
+    reset_command: str | None = None  # run before every scenario to restore the app's seed data
+    reset_timeout_s: int = 60
+
 
 @lru_cache
 def get_settings() -> Settings:

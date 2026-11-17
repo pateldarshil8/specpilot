@@ -14,6 +14,8 @@ Progress is reported two ways: ``progress`` receives human-readable lines (used 
 
 from __future__ import annotations
 
+import shlex
+import subprocess
 import uuid
 from collections.abc import Callable
 from pathlib import Path
@@ -59,6 +61,13 @@ def select_criteria(spec: ParsedSpec, only: list[str] | None, limit: int | None)
     return criteria[:limit] if limit else criteria
 
 
+def _in_spec_order(
+    criteria: list[Criterion], verdicts: list[CriterionVerdict]
+) -> list[CriterionVerdict]:
+    by_id = {v.criterion_id: v for v in verdicts}
+    return [by_id[c.id] for c in criteria if c.id in by_id]
+
+
 class AuditRunner:
     def __init__(
         self,
@@ -80,6 +89,7 @@ class AuditRunner:
         self.on_event = on_event
         self.should_stop = should_stop
         self._current = ""
+        self._reset_warned = False
         self.store = RunStore(run_dir)
         self.prices = load_prices(settings.pricing_file)
         self.verifier = Verifier(
@@ -136,6 +146,15 @@ class AuditRunner:
         budget_hit = False
         cancelled = False
 
+        # Checks that change application state run last, so they cannot corrupt the data that
+        # read-only checks (balances, seed records, history) depend on.
+        order = sorted(
+            range(len(criteria)),
+            key=lambda i: (plan.changes_data(criteria[i].id), i),
+        )
+        ordered = [criteria[i] for i in order]
+        total = len(ordered)
+
         with BrowserSession(self.settings, self.url, evidence_root=self.run_dir) as session:
             executor = Executor(
                 self.llm,
@@ -144,14 +163,12 @@ class AuditRunner:
                 evidence=EvidenceWriter(self.run_dir),
                 on_step=self._on_step,
             )
-            for n, criterion in enumerate(criteria, start=1):
+            for n, criterion in enumerate(ordered, start=1):
                 cached = self.store.load_verdict(criterion.id) if self.resume else None
                 if cached is not None:
                     verdicts.append(cached)
-                    self.say(
-                        f"[{n}/{len(criteria)}] {criterion.id}: resumed ({cached.verdict.value})"
-                    )
-                    self._emit("criterion_finished", **self._summary(n, len(criteria), cached))
+                    self.say(f"[{n}/{total}] {criterion.id}: resumed ({cached.verdict.value})")
+                    self._emit("criterion_finished", **self._summary(n, total, cached))
                     continue
                 if cancelled or self._stopped():
                     cancelled = True
@@ -164,13 +181,13 @@ class AuditRunner:
                         criterion, "The cost budget was reached before this criterion."
                     )
                 else:
-                    self.say(f"[{n}/{len(criteria)}] {criterion.id}: {criterion.statement[:80]}")
+                    self.say(f"[{n}/{total}] {criterion.id}: {criterion.statement[:80]}")
                     self._current = criterion.id
                     self._emit(
                         "criterion_started",
                         criterion_id=criterion.id,
                         index=n,
-                        total=len(criteria),
+                        total=total,
                         statement=criterion.statement,
                     )
                     verdict = self._audit_one(
@@ -182,7 +199,9 @@ class AuditRunner:
                     f"    -> {verdict.verdict.value}"
                     + (f" ({verdict.defect_title})" if verdict.defect_title else "")
                 )
-                self._emit("criterion_finished", **self._summary(n, len(criteria), verdict))
+                self._emit("criterion_finished", **self._summary(n, total, verdict))
+
+        verdicts = _in_spec_order(criteria, verdicts)
 
         if cancelled:
             notes.append("The run was cancelled; remaining criteria were not tested.")
@@ -240,6 +259,26 @@ class AuditRunner:
         cap = self.settings.max_cost_usd
         return cap is not None and spent_usd(self.llm.usage, self.prices) >= cap
 
+    def _reset(self) -> None:
+        """Restore the target's seed data before a scenario, when a reset command is configured."""
+        command = self.settings.reset_command
+        if not command:
+            return
+        try:
+            done = subprocess.run(  # noqa: S603 - the command is the operator's own setting
+                shlex.split(command),
+                capture_output=True,
+                timeout=self.settings.reset_timeout_s,
+                check=False,
+            )
+            if done.returncode != 0 and not self._reset_warned:
+                self._reset_warned = True
+                self.say(f"    ! reset command exited with status {done.returncode}")
+        except (OSError, subprocess.SubprocessError) as exc:
+            if not self._reset_warned:
+                self._reset_warned = True
+                self.say(f"    ! reset command failed: {exc}")
+
     def _skipped(self, criterion: Criterion, reason: str) -> CriterionVerdict:
         return self._unverified(criterion, reason)
 
@@ -283,6 +322,7 @@ class AuditRunner:
             for i, scenario in enumerate(scenarios, start=1):
                 if pairs and self._stopped():
                     break  # cancelled: judge on the scenarios already run
+                self._reset()
                 result = executor.run(self._task(criterion, scenario, f"s{i}"))
                 pairs.append((scenario, result))
                 blocked = (
@@ -318,6 +358,7 @@ class AuditRunner:
         scenario, first = pairs[min(index, len(pairs) - 1)]
         self.say("    confirming failure with a fresh re-run...")
         self._emit("confirming", criterion_id=criterion.id)
+        self._reset()
         rerun = executor.run(self._task(criterion, scenario, f"s{index + 1}-replay"))
         second = self.verifier.verify(criterion, [(scenario, rerun)], replay_of=first.criterion_id)
         verdict.scenarios.extend(second.scenarios)
