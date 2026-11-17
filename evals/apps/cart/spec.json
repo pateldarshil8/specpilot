@@ -1,0 +1,228 @@
+{
+  "title": "QuickCart",
+  "summary": "A tiny fictional shop with a cart, coupons, shipping rules and a checkout page.",
+  "source_format": "markdown",
+  "requirements": [
+    {
+      "id": "R1",
+      "title": "Product catalog",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R1.C1",
+          "requirement_id": "R1",
+          "statement": "The shop lists three products with their prices and an Add to cart button each.",
+          "expected_outcome": "Notebook $10.00, Pen Set $4.50 and Backpack $40.00 are listed, each with an Add to cart button.",
+          "source_excerpt": "lists three products, each with its name, its price in USD and an **Add to cart** button: Notebook $10.00, Pen Set $4.50 and Backpack $40.00.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Quantity limits",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R2.C1",
+          "requirement_id": "R2",
+          "statement": "A quantity of 10 is accepted.",
+          "expected_outcome": "Adding Notebook with quantity 10 puts a Notebook × 10 line in the cart with a line total of $100.00 and no error message.",
+          "source_excerpt": "A quantity of 10 is accepted.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R2.C2",
+          "requirement_id": "R2",
+          "statement": "A quantity of 11 is rejected.",
+          "expected_outcome": "The message \"Quantity must be between 1 and 10\" appears and the cart stays empty.",
+          "source_excerpt": "A quantity above 10 (for example 11) is rejected with the message \"Quantity must be between 1 and 10\". The cart does not change.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R2.C3",
+          "requirement_id": "R2",
+          "statement": "A quantity of 0 is rejected.",
+          "expected_outcome": "The message \"Quantity must be between 1 and 10\" appears and the cart stays empty.",
+          "source_excerpt": "A quantity below 1 (for example 0) is rejected with the same message. The cart does not change.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Subtotal",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R3.C1",
+          "requirement_id": "R3",
+          "statement": "Line totals and the subtotal are calculated from price times quantity.",
+          "expected_outcome": "With Notebook × 3 and Pen Set × 2 in the cart, the line totals are $30.00 and $9.00 and the subtotal is $39.00.",
+          "source_excerpt": "Each cart line total is the unit price times the quantity, and the subtotal is the sum of all line totals. Example: Notebook × 3 (30.00) and Pen Set × 2 (9.00) give a subtotal of $39.00.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Coupons",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R4.C1",
+          "requirement_id": "R4",
+          "statement": "The coupon SAVE10 takes 10% off the subtotal.",
+          "expected_outcome": "With Backpack × 2 in the cart (subtotal $80.00), applying SAVE10 shows a discount of $8.00 and a message that the coupon was applied.",
+          "source_excerpt": "The coupon code SAVE10 takes 10% off the subtotal. The discount is shown as its own line and a message says the coupon was applied. Example: a subtotal of $80.00 gives a discount of $8.00.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R4.C2",
+          "requirement_id": "R4",
+          "statement": "An unknown coupon code is rejected with a message.",
+          "expected_outcome": "Applying the code BOGUS shows the message \"Invalid coupon code\" and the discount stays at $0.00.",
+          "source_excerpt": "Any other code is rejected with the message \"Invalid coupon code\", and no discount is applied.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Removing items",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R5.C1",
+          "requirement_id": "R5",
+          "statement": "Removing a cart line updates the cart.",
+          "expected_outcome": "With Notebook and Pen Set in the cart, removing Notebook leaves only Pen Set and the subtotal becomes $4.50.",
+          "source_excerpt": "Each cart line has a **Remove** button. Removing a line deletes it and the cart totals update immediately.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R5.C2",
+          "requirement_id": "R5",
+          "statement": "An empty cart shows an empty state and cannot be checked out.",
+          "expected_outcome": "The text \"Your cart is empty\" is shown and the Checkout button is disabled.",
+          "source_excerpt": "When the cart has no lines it shows \"Your cart is empty\" and the **Checkout** button is disabled.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Shipping and total",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R6.C1",
+          "requirement_id": "R6",
+          "statement": "Shipping is $5.00 when the subtotal is below $50.00.",
+          "expected_outcome": "With one Notebook in the cart (subtotal $10.00) shipping is $5.00 and the total is $15.00.",
+          "source_excerpt": "Shipping is $5.00 when the subtotal is below $50.00.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R6.C2",
+          "requirement_id": "R6",
+          "statement": "Shipping is free when the subtotal is exactly $50.00.",
+          "expected_outcome": "With one Backpack and one Notebook in the cart (subtotal $50.00) shipping is $0.00 and the total is $50.00.",
+          "source_excerpt": "Shipping is free ($0.00) when the subtotal is $50.00 or more.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Checkout",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R7.C1",
+          "requirement_id": "R7",
+          "statement": "Checkout opens the order confirmation page.",
+          "expected_outcome": "Checking out a non-empty cart opens /confirmation, which shows \"Order confirmed\" and an order number like QC-1001.",
+          "source_excerpt": "**Checkout** opens the page `/confirmation`, which shows \"Order confirmed\" and an order number in the form QC-1001.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Payments",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R8.C1",
+          "requirement_id": "R8",
+          "statement": "The shop never asks for or processes real payment details.",
+          "expected_outcome": "No card number, bank detail or payment-provider step appears anywhere in the shopping flow.",
+          "source_excerpt": "QuickCart never asks for card numbers or other payment details and never contacts a payment provider.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "limited",
+          "verifiability_note": "Only the pages the agent can reach can be inspected; server-side behaviour and calls to a payment provider cannot be ruled out from the UI."
+        }
+      ]
+    }
+  ],
+  "out_of_scope": []
+}

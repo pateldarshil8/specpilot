@@ -3,3 +3,7 @@ extend = "../agent/pyproject.toml"
 
 [lint.isort]
 known-first-party = ["specpilot", "evals"]
+
+[lint.per-file-ignores]
+# The benchmark apps embed whole HTML/JS pages in strings; wrapping those lines would hurt more.
+"apps/*/server.py" = ["E501"]

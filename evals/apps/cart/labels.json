@@ -1,0 +1,61 @@
+{
+  "app": "cart",
+  "held_out": false,
+  "criteria": {
+    "R1.C1": "passed",
+    "R2.C1": "passed",
+    "R2.C2": "passed",
+    "R2.C3": "passed",
+    "R3.C1": "passed",
+    "R4.C1": "passed",
+    "R4.C2": "passed",
+    "R5.C1": "passed",
+    "R5.C2": "passed",
+    "R6.C1": "passed",
+    "R6.C2": "passed",
+    "R7.C1": "passed",
+    "R8.C1": "unverified"
+  },
+  "defects": [
+    {
+      "id": "D1",
+      "title": "A quantity of 11 is accepted (upper limit is off by one)",
+      "criteria": [
+        "R2.C2"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D2",
+      "title": "Subtotal counts lines after the first once, ignoring their quantity",
+      "criteria": [
+        "R3.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D3",
+      "title": "An unknown coupon code shows no error message",
+      "criteria": [
+        "R4.C2"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D4",
+      "title": "A subtotal of exactly $50.00 is charged shipping (boundary uses > instead of >=)",
+      "criteria": [
+        "R6.C2"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D5",
+      "title": "Checkout redirects to a page that does not exist (/confirm)",
+      "criteria": [
+        "R7.C1"
+      ],
+      "author": "assistant"
+    }
+  ]
+}
