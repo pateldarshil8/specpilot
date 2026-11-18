@@ -10,8 +10,15 @@ from __future__ import annotations
 import html
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:  # lets `python evals/report.py file.json` work from anywhere
+    sys.path.insert(0, str(ROOT))
+
+from evals.scoring import CriterionResult, classify_unverified  # noqa: E402
 
 Block = tuple[Any, ...]
 
@@ -78,7 +85,6 @@ def _rows(g: dict[str, Any], detail: bool) -> list[list[str]]:
     if k > 1:
         rows.insert(4, [f"Same correct answer in all {k} trials", rate(con["pass_k"])])
     if detail:
-        rows[1:1] = [["Found bugs that also showed up on a fresh re-check", rate(rec["confirmed"])]]
         rows += [
             [
                 "Rules that cannot be seen in a browser, left undecided (correct)",
@@ -146,13 +152,36 @@ def _per_bug(data: dict[str, Any], g: dict[str, Any]) -> list[list[str]]:
     return rows
 
 
+def _said_instead(data: dict[str, Any], app: str, defect: dict[str, Any]) -> str:
+    """What SpecPilot answered on the buggy version where it did not report the bug."""
+    said: Counter[str] = Counter()
+    for run in data["runs"]:
+        if run["app"] != app or run["version"] != "buggy" or run["error"]:
+            continue
+        for c in run["criteria"]:
+            if c["criterion_id"] not in defect["criteria"] or c["verdict"] == "failed":
+                continue
+            if c["verdict"] == "unverified":
+                cause = CAUSES.get(classify_unverified(CriterionResult(**c)), "no clear reason")
+                said[f"could not decide ({cause})"] += 1
+            else:
+                said["passed"] += 1
+    return ", ".join(f"{k} x{n}" if n > 1 else k for k, n in said.items())
+
+
 def _problems(data: dict[str, Any], g: dict[str, Any]) -> list[str]:
     items = []
     for key, r in g["recall"]["per_defect"].items():
         if r["k"] < r["n"]:
             app, did = key.split(":")
             title = next(d["title"] for d in data["labels"][app]["defects"] if d["id"] == did)
-            items.append(f"**Missed bug** ({app}): {title}. Found in {r['k']} of {r['n']} trials.")
+            instead = _said_instead(
+                data, app, next(d for d in data["labels"][app]["defects"] if d["id"] == did)
+            )
+            items.append(
+                f"**Missed bug** ({app}): {title}. Found in {r['k']} of {r['n']} trials."
+                + (f" Instead it said: {instead}." if instead else "")
+            )
     fp = g["false_positives"]
     if fp["clean"]["k"]:
         items.append(f"**False alarms:** {rate(fp['clean'])} on the correct versions.")

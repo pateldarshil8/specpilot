@@ -262,6 +262,8 @@ def test_report_is_plain_and_always_shows_sample_sizes():
     assert "indicative only" in markdown
     assert "Missed bug" in markdown and "R2.C2" in markdown  # the one missed defect is named
     assert "not how well it reads the requirements document" in markdown  # frozen-spec sentence
+    assert "Instead it said: passed" in markdown  # what it answered where it missed the bug
+    assert "also showed up on a fresh re-check" not in markdown
     assert "Offline test run" not in markdown
     assert "<table>" in page and "<script" not in page
     for word in ("Claude", "Anthropic", " AI "):
@@ -400,3 +402,19 @@ def test_held_out_offline_run_keeps_its_bugs_out_of_the_report(browser, tmp_path
     assert "Each planted bug" not in markdown
     assert "library" in markdown or "held-out" in markdown
     assert apps.app_names()  # the registry still sees every app
+
+
+def test_report_script_rebuilds_files_from_a_results_json(tmp_path: Path):
+    source = tmp_path / "run.json"
+    source.write_text(json.dumps(_fake_results()))
+    root = Path(__file__).resolve().parents[2]
+    done = subprocess.run(
+        [sys.executable, str(root / "evals" / "report.py"), str(source)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    assert "How accurate is SpecPilot?" in source.with_suffix(".md").read_text()
+    assert source.with_suffix(".html").exists()
