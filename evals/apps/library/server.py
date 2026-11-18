@@ -36,7 +36,7 @@ const BOOKS = [
   {id: "trains", title: "Night Trains", author: "Colm Hart", copies: 0},
   {id: "lanterns", title: "Paper Lanterns", author: "Yuki Mori", copies: 4},
 ];
-const LIMIT = 3;
+const LIMIT = __LIMIT__;
 const $ = (id) => document.getElementById(id);
 let loans = [];
 
@@ -63,7 +63,7 @@ function render() {
     card.append(info, button);
     box.append(card);
   });
-  $("none").hidden = shown.length > 0;
+  $("none").hidden = __NONE_HIDDEN__;
   const list = $("loans");
   list.innerHTML = "";
   loans.forEach((b) => {
@@ -137,8 +137,16 @@ def build(buggy: bool) -> dict[str, common.Page]:
     # DEFECT D3: the fine has no upper limit
     fine_cents = "days * 25" if buggy else "Math.min(days * 25, 500)"
 
-    catalog_script = CATALOG_SCRIPT.replace("__MATCH__", match).replace(
-        "__RETURN_COPIES__", return_copies
+    # DEFECT D4: a fourth loan is allowed (the limit is off by one)
+    limit = "4" if buggy else "3"
+    # DEFECT D5: a search with no match shows nothing, not "No books found"
+    none_hidden = "true" if buggy else "shown.length > 0"
+
+    catalog_script = (
+        CATALOG_SCRIPT.replace("__MATCH__", match)
+        .replace("__RETURN_COPIES__", return_copies)
+        .replace("__LIMIT__", limit)
+        .replace("__NONE_HIDDEN__", none_hidden)
     )
     fines_script = FINES_SCRIPT.replace("__FINE_CENTS__", fine_cents)
     return {

@@ -37,6 +37,22 @@
         "R7.C2"
       ],
       "author": "assistant"
+    },
+    {
+      "id": "D4",
+      "title": "A fourth loan is allowed (the loan limit is off by one)",
+      "criteria": [
+        "R4.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D5",
+      "title": "A search with no match does not show \"No books found\"",
+      "criteria": [
+        "R2.C2"
+      ],
+      "author": "assistant"
     }
   ]
 }
