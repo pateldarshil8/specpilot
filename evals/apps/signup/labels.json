@@ -1,0 +1,57 @@
+{
+  "app": "signup",
+  "held_out": false,
+  "criteria": {
+    "R1.C1": "passed",
+    "R2.C1": "passed",
+    "R2.C2": "passed",
+    "R3.C1": "passed",
+    "R4.C1": "passed",
+    "R5.C1": "passed",
+    "R6.C1": "passed",
+    "R7.C1": "passed",
+    "R8.C1": "unverified"
+  },
+  "defects": [
+    {
+      "id": "D1",
+      "title": "An email with no dot in the domain (ana@example) is accepted",
+      "criteria": [
+        "R1.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D2",
+      "title": "A password of 7 characters is accepted (minimum is off by one)",
+      "criteria": [
+        "R2.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D3",
+      "title": "The terms checkbox is not enforced",
+      "criteria": [
+        "R4.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D4",
+      "title": "The confirmation banner takes 8 seconds instead of appearing within 3",
+      "criteria": [
+        "R5.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D5",
+      "title": "The password field shows what is typed",
+      "criteria": [
+        "R7.C1"
+      ],
+      "author": "assistant"
+    }
+  ]
+}

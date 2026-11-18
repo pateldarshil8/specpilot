@@ -1,0 +1,60 @@
+{
+  "app": "tasks",
+  "held_out": false,
+  "criteria": {
+    "R1.C1": "passed",
+    "R1.C2": "passed",
+    "R2.C1": "passed",
+    "R2.C2": "passed",
+    "R3.C1": "passed",
+    "R3.C2": "passed",
+    "R4.C1": "passed",
+    "R4.C2": "passed",
+    "R5.C1": "passed",
+    "R6.C1": "passed",
+    "R7.C1": "passed",
+    "R8.C1": "unverified"
+  },
+  "defects": [
+    {
+      "id": "D1",
+      "title": "A title of only spaces is accepted (no trimming)",
+      "criteria": [
+        "R1.C2"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D2",
+      "title": "A title of exactly 60 characters is rejected (boundary uses >= instead of >)",
+      "criteria": [
+        "R2.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D3",
+      "title": "The open counter counts every task, including done ones",
+      "criteria": [
+        "R3.C2"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D4",
+      "title": "The Done filter shows the tasks that are not done",
+      "criteria": [
+        "R4.C2"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D5",
+      "title": "The Clear completed button is missing (requirement not implemented)",
+      "criteria": [
+        "R6.C1"
+      ],
+      "author": "assistant"
+    }
+  ]
+}

@@ -75,3 +75,30 @@ def serving(pages: dict[str, Page]) -> Iterator[str]:
         yield running.url
     finally:
         running.close()
+
+
+BASE_STYLE = """
+body{font-family:system-ui,sans-serif;margin:0;color:#1c1c1c;background:#f6f7fb}
+header{background:#27306b;color:#fff;padding:14px 24px}h1{margin:0;font-size:22px}
+main{max-width:720px;margin:0 auto;padding:20px 24px;display:grid;gap:18px}
+input[type=text],input[type=email],input[type=password],input[type=number]{padding:7px 9px;border:1px solid #8b90a8;border-radius:4px;width:16em;max-width:100%}
+button{padding:7px 14px;border:0;border-radius:4px;background:#27306b;color:#fff;cursor:pointer}
+button:disabled{background:#a3a7ba;cursor:not-allowed}
+button[aria-pressed=true]{background:#b3541e}
+.error{color:#a4261c;margin:4px 0;min-height:1.2em}
+.field{display:grid;gap:4px;margin:0 0 12px}
+ul{list-style:none;padding:0;margin:0}li{padding:8px 0;border-bottom:1px solid #dcdfe9;display:flex;gap:10px;align-items:center}
+.grow{flex:1}.badge{background:#2f7d4a;color:#fff;border-radius:10px;padding:1px 8px;font-size:12px}
+.banner{background:#e3f4e8;border:1px solid #2f7d4a;padding:10px 12px;border-radius:6px}
+"""
+
+
+def shell(title: str, body: str, script: str, style: str = BASE_STYLE) -> str:
+    """One self-contained HTML page: heading bar, a main area and a script."""
+    return (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        f"<title>{title}</title>"
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<style>{style}</style></head>\n<body>\n<header><h1>{title}</h1></header>\n"
+        f"<main>\n{body}\n</main>\n<script>\n{script}\n</script>\n</body></html>\n"
+    )

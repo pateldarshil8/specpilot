@@ -6,8 +6,9 @@ scenarios, drives a real browser through them, and reports every requirement as 
 **failed** or **unverified**, with the evidence behind each verdict, steps to reproduce every defect
 and an estimate of what the run cost.
 
-It was built for the Agentic QA Hackathon, where the application under test is DemoBank. Nothing in
-it is specific to DemoBank: there are no hard-coded selectors, scripts or expected answers. The PRD is
+It was first built for the Agentic QA Hackathon, with DemoBank as the example application under
+test. Nothing in it is specific to DemoBank: there are no hard-coded selectors, scripts or expected
+answers. The PRD is
 the source of truth, the running application is the evidence, and the application's source code is
 never read.
 
@@ -21,6 +22,7 @@ agent/             SpecPilot
   web/             dashboard (React + TypeScript)
   scripts/         setup and DemoBank runner scripts
   tests/           automated tests (scripted model, local fixture site, no network needed)
+evals/             accuracy benchmark: apps with known defects, labels, scoring, runner, reports
 .github/workflows/ CI
 ```
 
@@ -229,6 +231,52 @@ runs/<id>/
 
 Everything is plain files, so a run can be inspected, archived or diffed without special tools.
 
+## Evaluation
+
+How accurate is SpecPilot? `evals/` answers that with small web apps whose defects are known in
+advance, audited repeatedly, then scored against the truth.
+
+- **Apps.** Four tiny web apps served from the standard library (no extra dependencies), each with a
+  correct and a buggy version and a PRD of eight requirements: `cart`, `tasks` and `signup` for
+  development, and `library`, which is held out. The planted defects include wrong validation
+  boundaries, missing error messages, wrong calculations, a broken redirect, an unimplemented
+  requirement and a confirmation banner that appears too slowly.
+- **Truth.** Each app has a `labels.json` giving the true verdict of every criterion and which
+  criteria each defect breaks. Browser checks that use no model (`oracle.py`) prove the labels: the
+  correct version meets every checkable criterion and the buggy one breaks exactly the labelled ones.
+  `make check` runs them.
+- **Frozen spec.** Each app ships a fixed `spec.json`, so the benchmark measures planning, browsing
+  and verification, not PRD parsing.
+- **Held-out app.** Prompts are not tuned against the benchmark without a held-out app. `library` only
+  runs with `--held-out`, is reported separately and as totals only, and the runner refuses to rerun it
+  while the prompts are unchanged (compared by a hash of the prompt files).
+- **Metrics.** Bugs found (recall), false alarms on the correct versions, the share of unverified
+  results and why, how many failures reproduced on the fresh re-run, actions per criterion, cost per
+  run in USD, time per run (median and slowest) and consistency (the same correct verdict in all k
+  trials). Every share is written as "k of n" with its sample size, and anything under 20 is marked
+  "indicative only".
+
+Run it from `agent/`, so that the key in `agent/.env` is found:
+
+```bash
+python ../evals/run_benchmark.py --only cart --trials 1   # pilot: one app, check the real cost first
+python ../evals/run_benchmark.py                          # development apps, 3 trials
+python ../evals/run_benchmark.py --held-out               # the held-out app, on its own
+python ../evals/run_benchmark.py --offline                # scripted model: no key, no cost
+```
+
+Real runs cost money. `--max-cost` (default 20 USD) is a hard stop: a run is not started if it could
+pass the cap, and the real total is written to the results. Each run saves
+`evals/results/<timestamp>.json` (everything), `.md` and `.html` (the same results in plain language,
+meant to be shown to someone who has not seen the project). `python evals/report.py <file>.json`
+rebuilds the last two.
+
+`--offline` swaps the model for a script that answers from the labels. It checks that the machinery
+works (browser, scoring, re-checks, cost cap, result files) and says nothing about accuracy; its files
+are marked as such and are not committed (`evals/results/offline-*` is git-ignored).
+
+The measured results are the newest files in `evals/results/`; numbers are not copied into this README.
+
 ## Tests and CI
 
 ```bash
@@ -237,12 +285,15 @@ make check                    # ruff, mypy and pytest
 cd web && npm test            # dashboard unit tests
 ```
 
-The automated tests use a scripted model and a small local site, so they need neither an API key
-nor network access, but they do launch Chromium. GitHub Actions runs lint, type checks and tests for
+The automated tests use a scripted model and small local sites, so they need neither an API key
+nor network access, but they do launch Chromium. `make check` also covers `evals/`: the scoring
+logic, the benchmark apps and their labels, and the benchmark runner in offline mode. GitHub Actions runs lint, type checks and tests for
 the agent (Python 3.11 and 3.12) and type checks, tests and a build for the dashboard.
 
 ## Known limitations
 
+- **Accuracy is measured on small synthetic apps only** (see Evaluation). Real applications are
+  larger and messier, so treat those numbers as a floor on difficulty, not a promise.
 - **Verdicts come from a model.** Verification checks and replay cut false positives, but they do not
   remove them, and results can differ between runs. Treat a report as strong evidence to review, not
   as a certificate.

@@ -1,0 +1,192 @@
+{
+  "title": "ShelfLife",
+  "summary": "A tiny fictional library site with search, loans and an overdue-fine calculator.",
+  "source_format": "markdown",
+  "requirements": [
+    {
+      "id": "R1",
+      "title": "Catalogue",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R1.C1",
+          "requirement_id": "R1",
+          "statement": "The home page lists five books with title, author and copies available.",
+          "expected_outcome": "The five books are listed with their authors and with 2, 1, 3, 0 and 4 copies available.",
+          "source_excerpt": "The home page lists five books, each with its title, its author and the number of copies available: The Silent Garden by Mara Quinn (2), River of Glass by Tomas Reyes (1), Atlas of Small Things by Ines Park (3), Night Trains by Colm Hart (0) and Paper Lanterns by Yuki Mori (4).",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Search",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R2.C1",
+          "requirement_id": "R2",
+          "statement": "Search matches part of a title and ignores capitalisation.",
+          "expected_outcome": "Typing \"silent\" in lower case leaves only The Silent Garden in the list.",
+          "source_excerpt": "It matches part of a title and ignores capitalisation. Example: \"silent\" finds The Silent Garden.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R2.C2",
+          "requirement_id": "R2",
+          "statement": "A search with no match shows a message.",
+          "expected_outcome": "Typing \"zzz\" shows \"No books found\".",
+          "source_excerpt": "When no title matches, the page shows \"No books found\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Borrowing",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R3.C1",
+          "requirement_id": "R3",
+          "statement": "Borrowing adds a loan and lowers the copies available.",
+          "expected_outcome": "Borrowing The Silent Garden lists it under My loans with \"Due in 14 days\" and its copies available drop from 2 to 1.",
+          "source_excerpt": "**Borrow** puts the book in **My loans**, shows \"Due in 14 days\" next to it and lowers the number of copies available by one.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Loan limit",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R4.C1",
+          "requirement_id": "R4",
+          "statement": "A fourth loan is refused.",
+          "expected_outcome": "After borrowing three different books, borrowing a fourth shows \"Loan limit reached (3 books)\" and My loans still holds three books.",
+          "source_excerpt": "A member can have at most 3 loans. A fourth borrow is refused with the message \"Loan limit reached (3 books)\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Unavailable books",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R5.C1",
+          "requirement_id": "R5",
+          "statement": "A book with no copies cannot be borrowed.",
+          "expected_outcome": "The Borrow button of Night Trains is disabled and reads \"Unavailable\".",
+          "source_excerpt": "A book with no copies available cannot be borrowed: its button is disabled and reads \"Unavailable\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Returning",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R6.C1",
+          "requirement_id": "R6",
+          "statement": "Returning removes the loan and raises the copies available.",
+          "expected_outcome": "After borrowing and returning The Silent Garden, My loans is empty and its copies available are back to 2.",
+          "source_excerpt": "**Return** removes the book from **My loans** and raises the number of copies available by one.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Fines",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R7.C1",
+          "requirement_id": "R7",
+          "statement": "The fine is $0.25 per day overdue.",
+          "expected_outcome": "On the fines page, 4 days overdue gives $1.00.",
+          "source_excerpt": "The fine for an overdue book is $0.25 for each day overdue. Example: 4 days overdue is $1.00.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R7.C2",
+          "requirement_id": "R7",
+          "statement": "The fine never goes above $5.00.",
+          "expected_outcome": "On the fines page, 30 days overdue gives $5.00.",
+          "source_excerpt": "The fine never goes above $5.00. Example: 30 days overdue is $5.00.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Privacy",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R8.C1",
+          "requirement_id": "R8",
+          "statement": "Member data is never shared with third parties.",
+          "expected_outcome": "No member data is sent to any third party at any point.",
+          "source_excerpt": "ShelfLife never shares member data with third parties.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "low",
+          "verifiability": "limited",
+          "verifiability_note": "What happens to data after it leaves the browser cannot be observed through the page."
+        }
+      ]
+    }
+  ],
+  "out_of_scope": []
+}

@@ -1,0 +1,42 @@
+{
+  "app": "library",
+  "held_out": true,
+  "criteria": {
+    "R1.C1": "passed",
+    "R2.C1": "passed",
+    "R2.C2": "passed",
+    "R3.C1": "passed",
+    "R4.C1": "passed",
+    "R5.C1": "passed",
+    "R6.C1": "passed",
+    "R7.C1": "passed",
+    "R7.C2": "passed",
+    "R8.C1": "unverified"
+  },
+  "defects": [
+    {
+      "id": "D1",
+      "title": "Search is case sensitive",
+      "criteria": [
+        "R2.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D2",
+      "title": "Returning a book does not put its copy back",
+      "criteria": [
+        "R6.C1"
+      ],
+      "author": "assistant"
+    },
+    {
+      "id": "D3",
+      "title": "The fine has no $5.00 cap",
+      "criteria": [
+        "R7.C2"
+      ],
+      "author": "assistant"
+    }
+  ]
+}

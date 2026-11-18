@@ -13,13 +13,14 @@ Hackathon (target app: DemoBank in `test-website/`).
 python3 -m venv .venv && source .venv/bin/activate   # Python >= 3.11 (CI: 3.11 and 3.12)
 pip install -e ".[dev]"                               # install with dev tools
 playwright install chromium                           # browser (CI: add --with-deps); needs network
-ruff check .                                          # lint
-mypy specpilot                                        # type-check
-pytest -q                                             # 162 tests; browser tests skip without Chromium
+ruff check . ../evals                                 # lint (agent and evals)
+mypy specpilot ../evals                               # type-check
+pytest -q                                             # agent + evals tests; browser tests skip without Chromium
 make check                                            # lint + typecheck + test in one go
 ```
 Dashboard (`agent/web`, Node >= 22.12): `npm ci`, `npm run typecheck`, `npm test`, `npm run build`.
 Run an audit: `scripts/run_demobank.sh URL` (or `specpilot run URL --spec ../test-website/PRD.md`).
+Accuracy benchmark: `python ../evals/run_benchmark.py` (see README, Evaluation); `--offline` needs no key.
 
 ## 3. Architecture map (`agent/specpilot/`)
 - `spec/`: parses a PRD into numbered, traceable criteria (`R1.C1`).
@@ -35,6 +36,9 @@ Run an audit: `scripts/run_demobank.sh URL` (or `specpilot run URL --spec ../tes
 - `config.py`, `schemas.py`, `security.py`: settings, shared typed contracts, redaction.
 - `web/`: React dashboard source. `tests/`: pytest suite. `scripts/`: setup and run helpers.
 - Repo root: `test-website/` (DemoBank target and PRD), `.github/workflows/ci.yml`.
+- `evals/` (repo root): benchmark apps with planted defects (`apps/<name>/`: server, PRD, frozen
+  `spec.json`, `labels.json`, no-model `oracle.py`), `scoring.py`, `run_benchmark.py`, `report.py`,
+  `offline.py` (scripted model), `results/` (saved runs).
 
 ## 4. Conventions
 - Commits: conventional commits (`feat:`, `fix:`, `docs:`, `chore:`), signed with `git commit -S`.
@@ -43,6 +47,8 @@ Run an audit: `scripts/run_demobank.sh URL` (or `specpilot run URL --spec ../tes
 - Errors: domain errors are `SpecParseError`, `BrowserError`, `LLMError`. The runner turns any
   failure on one criterion into an `unverified` verdict with the reason and carries on. No
   evidence means no model call and no pass; a failure counts only after a fresh re-run confirms it.
+- Benchmark: never tune prompts against it without the held-out app; report held-out results
+  separately; every share is "k of n" with the sample size, "indicative only" under 20.
 - Secrets: only in `agent/.env` (git-ignored; template is `agent/.env.example`, key left empty).
   Never in code, tests, docs or commits.
 

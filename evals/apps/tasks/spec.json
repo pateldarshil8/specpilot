@@ -1,0 +1,216 @@
+{
+  "title": "TaskBoard",
+  "summary": "A tiny fictional to-do list with filters, a counter and local persistence.",
+  "source_format": "markdown",
+  "requirements": [
+    {
+      "id": "R1",
+      "title": "Adding tasks",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R1.C1",
+          "requirement_id": "R1",
+          "statement": "A valid title adds a task to the list.",
+          "expected_outcome": "Typing \"Buy milk\" and pressing Add task shows Buy milk in the list and clears the field.",
+          "source_excerpt": "A task is added by typing a title in the **Task title** field and pressing **Add task**. The new task appears in the list and the field is cleared.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R1.C2",
+          "requirement_id": "R1",
+          "statement": "A title made only of spaces is rejected.",
+          "expected_outcome": "Entering three spaces and pressing Add task shows \"Task title is required\" and the list stays empty.",
+          "source_excerpt": "A title that is empty or contains only spaces is rejected with the message \"Task title is required\". No task is added.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Title length",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R2.C1",
+          "requirement_id": "R2",
+          "statement": "A title of exactly 60 characters is accepted.",
+          "expected_outcome": "A 60-character title is added to the list with no error message.",
+          "source_excerpt": "A title of exactly 60 characters is accepted.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R2.C2",
+          "requirement_id": "R2",
+          "statement": "A title of 61 characters is rejected.",
+          "expected_outcome": "\"Title must be 60 characters or fewer\" appears and the list stays empty.",
+          "source_excerpt": "A title longer than 60 characters (for example 61) is rejected with the message \"Title must be 60 characters or fewer\". No task is added.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Completing tasks",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R3.C1",
+          "requirement_id": "R3",
+          "statement": "Ticking a task marks it as done.",
+          "expected_outcome": "After ticking the checkbox of one task, that task shows a \"Done\" label.",
+          "source_excerpt": "Ticking the checkbox of a task marks it as done and shows a \"Done\" label on that task.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R3.C2",
+          "requirement_id": "R3",
+          "statement": "The counter shows how many tasks are still open.",
+          "expected_outcome": "With three tasks of which one is ticked, the counter reads \"2 open\".",
+          "source_excerpt": "The counter above the list shows how many tasks are still open, in the form \"2 open\". Example: with three tasks of which one is done, it reads \"2 open\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Filters",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R4.C1",
+          "requirement_id": "R4",
+          "statement": "The Active filter lists only tasks that are not done.",
+          "expected_outcome": "With one done and one open task, the Active filter lists only the open task.",
+          "source_excerpt": "The **Active** filter lists only the tasks that are not done.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R4.C2",
+          "requirement_id": "R4",
+          "statement": "The Done filter lists only tasks that are done.",
+          "expected_outcome": "With one done and one open task, the Done filter lists only the done task.",
+          "source_excerpt": "The **Done** filter lists only the tasks that are done.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Deleting tasks",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R5.C1",
+          "requirement_id": "R5",
+          "statement": "Deleting a task removes it and updates the counter.",
+          "expected_outcome": "With two tasks, deleting the first leaves one task in the list and the counter reads \"1 open\".",
+          "source_excerpt": "Each task has a **Delete** button. Deleting a task removes it from the list and the counter updates.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Clearing completed tasks",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R6.C1",
+          "requirement_id": "R6",
+          "statement": "Clear completed removes done tasks and keeps open ones.",
+          "expected_outcome": "With one done and one open task, pressing Clear completed leaves only the open task.",
+          "source_excerpt": "The **Clear completed** button removes every done task and keeps the tasks that are still open.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Persistence",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R7.C1",
+          "requirement_id": "R7",
+          "statement": "Tasks are still there after the page is reloaded.",
+          "expected_outcome": "After adding a task and reloading the page, the task is still listed.",
+          "source_excerpt": "Tasks are kept when the page is reloaded.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Privacy",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R8.C1",
+          "requirement_id": "R8",
+          "statement": "Tasks are never sent to a server.",
+          "expected_outcome": "No request carrying task data leaves the browser at any point.",
+          "source_excerpt": "Tasks are stored only in the browser and are never sent to a server.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "low",
+          "verifiability": "limited",
+          "verifiability_note": "Network traffic and server-side storage cannot be inspected through the page itself."
+        }
+      ]
+    }
+  ],
+  "out_of_scope": []
+}

@@ -1,0 +1,180 @@
+{
+  "title": "JoinUp",
+  "summary": "A tiny fictional sign-up form with validation and a delayed confirmation banner.",
+  "source_format": "markdown",
+  "requirements": [
+    {
+      "id": "R1",
+      "title": "Email",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R1.C1",
+          "requirement_id": "R1",
+          "statement": "An email without a dot in the domain is rejected.",
+          "expected_outcome": "Entering ana@example shows \"Enter a valid email address\" and no confirmation banner appears.",
+          "source_excerpt": "The email must contain an @ and a dot in the domain part. An address such as ana@example is rejected with the message \"Enter a valid email address\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "Password length",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R2.C1",
+          "requirement_id": "R2",
+          "statement": "A password of 7 characters is rejected.",
+          "expected_outcome": "Entering abc1234 shows \"Password must be at least 8 characters\" and no confirmation banner appears.",
+          "source_excerpt": "A password of 7 characters (for example abc1234) is rejected with the message \"Password must be at least 8 characters\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        },
+        {
+          "id": "R2.C2",
+          "requirement_id": "R2",
+          "statement": "A password of exactly 8 characters is accepted.",
+          "expected_outcome": "With a valid email, an 8-character password, a matching confirmation and the terms ticked, no password error is shown and the form is accepted.",
+          "source_excerpt": "A password of exactly 8 characters is accepted.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "title": "Password confirmation",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R3.C1",
+          "requirement_id": "R3",
+          "statement": "A confirmation that differs from the password is rejected.",
+          "expected_outcome": "Entering different values shows \"Passwords do not match\" and no confirmation banner appears.",
+          "source_excerpt": "The confirmation must match the password. Otherwise the message \"Passwords do not match\" is shown.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R4",
+      "title": "Terms",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R4.C1",
+          "requirement_id": "R4",
+          "statement": "The form cannot be submitted without ticking the terms.",
+          "expected_outcome": "With every other field valid and the terms unticked, \"You must accept the terms\" appears and no confirmation banner appears.",
+          "source_excerpt": "The terms checkbox must be ticked. Without it the form is rejected with the message \"You must accept the terms\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "title": "Confirmation",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R5.C1",
+          "requirement_id": "R5",
+          "statement": "The confirmation banner appears within 3 seconds.",
+          "expected_outcome": "After a valid submission, the banner \"Account created\" is visible no later than 3 seconds after pressing Create account.",
+          "source_excerpt": "When the form is valid, the banner \"Account created\" appears within 3 seconds of pressing **Create account**.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "high",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R6",
+      "title": "Duplicate email",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R6.C1",
+          "requirement_id": "R6",
+          "statement": "An already registered email is rejected.",
+          "expected_outcome": "Entering taken@example.com shows \"That email is already registered\" and no confirmation banner appears.",
+          "source_excerpt": "The address taken@example.com is already registered. Using it is rejected with the message \"That email is already registered\".",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R7",
+      "title": "Password masking",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R7.C1",
+          "requirement_id": "R7",
+          "statement": "The password field hides what is typed.",
+          "expected_outcome": "The password field is a masked field, so typed characters are not shown in clear.",
+          "source_excerpt": "The password field hides the characters that are typed.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "direct",
+          "verifiability_note": ""
+        }
+      ]
+    },
+    {
+      "id": "R8",
+      "title": "Password storage",
+      "description": "",
+      "priority": "medium",
+      "criteria": [
+        {
+          "id": "R8.C1",
+          "requirement_id": "R8",
+          "statement": "Passwords are never stored in plain text or sent by email.",
+          "expected_outcome": "No stored copy or email contains the password in clear text.",
+          "source_excerpt": "Passwords are never stored in plain text and never sent by email.",
+          "excerpt_verified": true,
+          "preconditions": [],
+          "priority": "medium",
+          "verifiability": "limited",
+          "verifiability_note": "Server-side storage and outgoing email cannot be observed through the browser."
+        }
+      ]
+    }
+  ],
+  "out_of_scope": []
+}
